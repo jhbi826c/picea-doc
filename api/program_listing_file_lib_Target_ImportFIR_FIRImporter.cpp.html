@@ -1,0 +1,693 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Program Listing for File FIRImporter.cpp &mdash; picea 0.1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/collapsible-lists/css/tree_view.css?v=a885cde7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=01f34227"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/collapsible-lists/js/CollapsibleLists.compressed.js?v=73120307"></script>
+      <script src="../_static/collapsible-lists/js/apply-collapsible-lists.js?v=660e4f45"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            picea
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Installation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../README.html">About the project</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#guides">Guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#related-projects">Related projects</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#development-environment-nix">Development Environment (Nix)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#build-on-ubuntu-24-04-no-nix">Build on Ubuntu 24.04 (no Nix)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#gurobi-license">Gurobi license</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#installing">Installing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#run-the-tests">Run the tests</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#build-the-documentation">Build the documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#compiling-a-design">Compiling a design</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../guides/laksa.html">The FPGA variant using the LAKSA backend</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/cgra.html">The CGRA Variant</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/mocasin.html">Exporting a Profiled Application to Mocasin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guides/filters.html">Filters</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">MLIR Dialects</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../Dialects/Base2Ops.html">‘base2’ Dialect</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Dialects/CGRAOps.html">‘cgra’ Dialect</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Dialects/DFGOps.html">‘dfg’ Dialect</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Dialects/EmitHLSOps.html">‘emithls’ Dialect</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Dialects/FilterOps.html">‘filter’ Dialect</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Passes</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/PICEAConversionPasses.html">PICEA Conversion Passes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/CGRAPasses.html">CGRA Passes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/DFGPasses.html">DFG Passes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/EmitHLSPasses.html">Emit HLS Passes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/FuncExtPasses.html">Func Ext Passes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/LinalgExtPasses.html">Linalg Ext Passes</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">C++ API</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="library_root.html">C++ API Reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">picea</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Program Listing for File FIRImporter.cpp</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/api/program_listing_file_lib_Target_ImportFIR_FIRImporter.cpp.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="program-listing-for-file-firimporter-cpp">
+<span id="program-listing-file-lib-target-importfir-firimporter-cpp"></span><h1>Program Listing for File FIRImporter.cpp<a class="headerlink" href="#program-listing-for-file-firimporter-cpp" title="Link to this heading"></a></h1>
+<p>↰ <a class="reference internal" href="file_lib_Target_ImportFIR_FIRImporter.cpp.html#file-lib-target-importfir-firimporter-cpp"><span class="std std-ref">Return to documentation for file</span></a> (<code class="docutils literal notranslate"><span class="pre">lib/Target/ImportFIR/FIRImporter.cpp</span></code>)</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"picea-mlir/Target/ImportFIR/FIRImporter.h"</span>
+
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"mlir/Dialect/Func/IR/FuncOps.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"mlir/IR/Builders.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"mlir/IR/BuiltinAttributes.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"mlir/IR/BuiltinTypes.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"mlir/IR/Diagnostics.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"picea-mlir/Dialect/Base2/IR/Base2.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"picea-mlir/Dialect/Filter/IR/Filter.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"llvm/ADT/StringExtras.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"llvm/ADT/StringMap.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"llvm/Support/MemoryBuffer.h"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"llvm/Support/Path.h"</span>
+
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;optional&gt;</span>
+
+<span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">mlir</span><span class="p">;</span>
+
+<span class="k">namespace</span><span class="w"> </span><span class="p">{</span>
+
+<span class="k">constexpr</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">integerBits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="k">constexpr</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">fractionalBits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">15</span><span class="p">;</span>
+<span class="k">constexpr</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">bitWidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">integerBits</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">fractionalBits</span><span class="p">;</span>
+<span class="k">constexpr</span><span class="w"> </span><span class="kt">int64_t</span><span class="w"> </span><span class="n">minValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="p">(</span><span class="kt">int64_t</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">bitWidth</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">));</span>
+<span class="k">constexpr</span><span class="w"> </span><span class="kt">int64_t</span><span class="w"> </span><span class="n">maxValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int64_t</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">bitWidth</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+
+<span class="c1">//===----------------------------------------------------------------------===//</span>
+<span class="c1">// Lexer</span>
+<span class="c1">//===----------------------------------------------------------------------===//</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">Token</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="nc">Kind</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Identifier</span><span class="p">,</span>
+<span class="w">        </span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="c1">// `spelling` excludes the quotes</span>
+<span class="w">        </span><span class="n">LParen</span><span class="p">,</span>
+<span class="w">        </span><span class="n">RParen</span><span class="p">,</span>
+<span class="w">        </span><span class="n">Comma</span><span class="p">,</span>
+<span class="w">        </span><span class="n">Equal</span><span class="p">,</span>
+<span class="w">        </span><span class="n">Newline</span><span class="p">,</span>
+<span class="w">        </span><span class="n">Eof</span><span class="p">,</span>
+<span class="w">        </span><span class="n">Error</span><span class="p">,</span>
+<span class="w">    </span><span class="p">};</span>
+
+<span class="w">    </span><span class="n">Kind</span><span class="w"> </span><span class="n">kind</span><span class="p">;</span>
+<span class="w">    </span><span class="n">StringRef</span><span class="w"> </span><span class="n">spelling</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">SMLoc</span><span class="w"> </span><span class="nf">getLoc</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">SMLoc</span><span class="o">::</span><span class="n">getFromPointer</span><span class="p">(</span><span class="n">spelling</span><span class="p">.</span><span class="n">data</span><span class="p">());</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="nf">is</span><span class="p">(</span><span class="n">Kind</span><span class="w"> </span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">k</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">};</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Lexer</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">explicit</span><span class="w"> </span><span class="n">Lexer</span><span class="p">(</span><span class="n">StringRef</span><span class="w"> </span><span class="n">buffer</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">cur</span><span class="p">(</span><span class="n">buffer</span><span class="p">.</span><span class="n">begin</span><span class="p">()),</span><span class="w"> </span><span class="n">end</span><span class="p">(</span><span class="n">buffer</span><span class="p">.</span><span class="n">end</span><span class="p">())</span>
+<span class="w">    </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="n">Token</span><span class="w"> </span><span class="n">lex</span><span class="p">()</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">cur</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">end</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">cur</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'#'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">cur</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">*</span><span class="n">cur</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">)</span><span class="w"> </span><span class="o">++</span><span class="n">cur</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">cur</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'\n'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">depth</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">make</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Newline</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">llvm</span><span class="o">::</span><span class="n">isSpace</span><span class="p">(</span><span class="o">*</span><span class="n">cur</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="o">++</span><span class="n">cur</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">break</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cur</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">end</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">make</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Eof</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="w">        </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">cur</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="sc">'('</span><span class="p">:</span><span class="w"> </span><span class="o">++</span><span class="n">depth</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">make</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">LParen</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="sc">')'</span><span class="p">:</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">depth</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">--</span><span class="n">depth</span><span class="p">;</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">make</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">RParen</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="sc">','</span><span class="p">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">make</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Comma</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="sc">'='</span><span class="p">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">make</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Equal</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="sc">'"'</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">begin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">++</span><span class="n">cur</span><span class="p">;</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">cur</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">*</span><span class="n">cur</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'"'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">*</span><span class="n">cur</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">)</span><span class="w"> </span><span class="o">++</span><span class="n">cur</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cur</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">*</span><span class="n">cur</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'"'</span><span class="p">)</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="n">Token</span><span class="o">::</span><span class="n">Error</span><span class="p">,</span><span class="w"> </span><span class="n">StringRef</span><span class="p">(</span><span class="n">begin</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">cur</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">begin</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)};</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="n">Token</span><span class="o">::</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">StringRef</span><span class="p">(</span><span class="n">begin</span><span class="p">,</span><span class="w"> </span><span class="n">cur</span><span class="o">++</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">begin</span><span class="p">)};</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">default</span><span class="o">:</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">begin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cur</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">llvm</span><span class="o">::</span><span class="n">isAlpha</span><span class="p">(</span><span class="o">*</span><span class="n">cur</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">*</span><span class="n">cur</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'_'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">cur</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">end</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">llvm</span><span class="o">::</span><span class="n">isAlnum</span><span class="p">(</span><span class="o">*</span><span class="n">cur</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">*</span><span class="n">cur</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'_'</span><span class="p">))</span><span class="w"> </span><span class="o">++</span><span class="n">cur</span><span class="p">;</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="n">Token</span><span class="o">::</span><span class="n">Identifier</span><span class="p">,</span><span class="w"> </span><span class="n">StringRef</span><span class="p">(</span><span class="n">begin</span><span class="p">,</span><span class="w"> </span><span class="n">cur</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">begin</span><span class="p">)};</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">make</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Error</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="n">Token</span><span class="w"> </span><span class="n">make</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Kind</span><span class="w"> </span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">length</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Token</span><span class="w"> </span><span class="n">tok</span><span class="p">{</span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="n">StringRef</span><span class="p">(</span><span class="n">cur</span><span class="p">,</span><span class="w"> </span><span class="n">length</span><span class="p">)};</span>
+<span class="w">        </span><span class="n">cur</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">length</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">tok</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">cur</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">end</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">depth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="c1">//===----------------------------------------------------------------------===//</span>
+<span class="c1">// Importer</span>
+<span class="c1">//===----------------------------------------------------------------------===//</span>
+
+<span class="n">StringRef</span><span class="w"> </span><span class="nf">getSourcePath</span><span class="p">(</span><span class="n">StringRef</span><span class="w"> </span><span class="n">id</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">id</span><span class="p">.</span><span class="n">consume_front</span><span class="p">(</span><span class="s">"within split at "</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">id</span><span class="p">.</span><span class="n">rtrim</span><span class="p">();</span>
+<span class="w">    </span><span class="n">id</span><span class="p">.</span><span class="n">consume_back</span><span class="p">(</span><span class="s">"offset"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">id</span><span class="p">.</span><span class="n">rtrim</span><span class="p">().</span><span class="n">rsplit</span><span class="p">(</span><span class="sc">':'</span><span class="p">).</span><span class="n">first</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">Definition</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="nc">Kind</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">DataFile</span><span class="p">,</span><span class="w"> </span><span class="n">FIR</span><span class="w"> </span><span class="p">};</span>
+
+<span class="w">    </span><span class="n">Kind</span><span class="w"> </span><span class="n">kind</span><span class="p">;</span>
+<span class="w">    </span><span class="n">SMLoc</span><span class="w"> </span><span class="n">loc</span><span class="p">;</span>
+<span class="w">    </span><span class="n">StringRef</span><span class="w"> </span><span class="n">path</span><span class="p">;</span><span class="w">        </span><span class="c1">// DataFile: as written in the .fir file</span>
+<span class="w">    </span><span class="n">StringRef</span><span class="w"> </span><span class="n">input</span><span class="p">;</span><span class="w">       </span><span class="c1">// FIR: signal file or FIR result it filters</span>
+<span class="w">    </span><span class="n">StringRef</span><span class="w"> </span><span class="n">coefficient</span><span class="p">;</span><span class="w"> </span><span class="c1">// FIR: data file holding its taps</span>
+<span class="p">};</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">StoreStmt</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">StringRef</span><span class="w"> </span><span class="n">name</span><span class="p">;</span>
+<span class="w">    </span><span class="n">SMLoc</span><span class="w"> </span><span class="n">loc</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Importer</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="n">Importer</span><span class="p">(</span><span class="n">llvm</span><span class="o">::</span><span class="n">SourceMgr</span><span class="w"> </span><span class="o">&amp;</span><span class="n">sourceMgr</span><span class="p">,</span><span class="w"> </span><span class="n">MLIRContext</span><span class="o">*</span><span class="w"> </span><span class="n">context</span><span class="p">)</span>
+<span class="w">            </span><span class="o">:</span><span class="w"> </span><span class="n">sourceMgr</span><span class="p">(</span><span class="n">sourceMgr</span><span class="p">),</span>
+<span class="w">              </span><span class="n">context</span><span class="p">(</span><span class="n">context</span><span class="p">),</span>
+<span class="w">              </span><span class="n">lexer</span><span class="p">(</span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">getMemoryBuffer</span><span class="p">(</span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">getMainFileID</span><span class="p">())</span>
+<span class="w">                        </span><span class="o">-&gt;</span><span class="n">getBuffer</span><span class="p">())</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">StringRef</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getSourcePath</span><span class="p">(</span>
+<span class="w">            </span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">getMemoryBuffer</span><span class="p">(</span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">getMainFileID</span><span class="p">())</span>
+<span class="w">                </span><span class="o">-&gt;</span><span class="n">getBufferIdentifier</span><span class="p">());</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">"&lt;stdin&gt;"</span><span class="p">)</span><span class="w"> </span><span class="n">baseDir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">llvm</span><span class="o">::</span><span class="n">sys</span><span class="o">::</span><span class="n">path</span><span class="o">::</span><span class="n">parent_path</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="n">str</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">OwningOpRef</span><span class="o">&lt;</span><span class="n">ModuleOp</span><span class="o">&gt;</span><span class="w"> </span><span class="k">import</span><span class="p">()</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">parse</span><span class="p">()))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{};</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">emit</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="c1">//===------------------------------------------------------------------===//</span>
+<span class="w">    </span><span class="c1">// Diagnostics</span>
+<span class="w">    </span><span class="c1">//===------------------------------------------------------------------===//</span>
+
+<span class="w">    </span><span class="n">Location</span><span class="w"> </span><span class="n">getLoc</span><span class="p">(</span><span class="n">SMLoc</span><span class="w"> </span><span class="n">loc</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">FindBufferContainingLoc</span><span class="p">(</span><span class="n">loc</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">UnknownLoc</span><span class="o">::</span><span class="n">get</span><span class="p">(</span><span class="n">context</span><span class="p">);</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">line</span><span class="p">,</span><span class="w"> </span><span class="n">column</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">getLineAndColumn</span><span class="p">(</span><span class="n">loc</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">FileLineColLoc</span><span class="o">::</span><span class="n">get</span><span class="p">(</span>
+<span class="w">            </span><span class="n">context</span><span class="p">,</span>
+<span class="w">            </span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">getMemoryBuffer</span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">getBufferIdentifier</span><span class="p">(),</span>
+<span class="w">            </span><span class="n">line</span><span class="p">,</span>
+<span class="w">            </span><span class="n">column</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">InFlightDiagnostic</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">SMLoc</span><span class="w"> </span><span class="n">loc</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Twine</span><span class="w"> </span><span class="o">&amp;</span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{})</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">mlir</span><span class="o">::</span><span class="n">emitError</span><span class="p">(</span><span class="n">getLoc</span><span class="p">(</span><span class="n">loc</span><span class="p">),</span><span class="w"> </span><span class="n">message</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">//===------------------------------------------------------------------===//</span>
+<span class="w">    </span><span class="c1">// Parsing</span>
+<span class="w">    </span><span class="c1">//===------------------------------------------------------------------===//</span>
+
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">consume</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lexer</span><span class="p">.</span><span class="n">lex</span><span class="p">();</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">LogicalResult</span><span class="w"> </span><span class="n">expect</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Kind</span><span class="w"> </span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="n">StringRef</span><span class="w"> </span><span class="n">what</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">kind</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">unexpected</span><span class="p">(</span><span class="n">what</span><span class="p">);</span>
+<span class="w">        </span><span class="n">consume</span><span class="p">();</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">success</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">LogicalResult</span><span class="w"> </span><span class="n">unexpected</span><span class="p">(</span><span class="n">StringRef</span><span class="w"> </span><span class="n">what</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Error</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">tok</span><span class="p">.</span><span class="n">spelling</span><span class="p">.</span><span class="n">starts_with</span><span class="p">(</span><span class="s">"</span><span class="se">\"</span><span class="s">"</span><span class="p">))</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">tok</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"unterminated string"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">StringRef</span><span class="w"> </span><span class="n">found</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Newline</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"end of line"</span>
+<span class="w">                          </span><span class="o">:</span><span class="w"> </span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Eof</span><span class="p">)</span><span class="w">   </span><span class="o">?</span><span class="w"> </span><span class="s">"end of file"</span>
+<span class="w">                                                 </span><span class="o">:</span><span class="w"> </span><span class="n">tok</span><span class="p">.</span><span class="n">spelling</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">tok</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"expected "</span><span class="p">)</span>
+<span class="w">               </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">what</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">", found '"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">found</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"'"</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">LogicalResult</span><span class="w"> </span><span class="n">parse</span><span class="p">()</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">consume</span><span class="p">();</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Eof</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Newline</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">consume</span><span class="p">();</span>
+<span class="w">                </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">parseStatement</span><span class="p">()))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Newline</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Eof</span><span class="p">))</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">unexpected</span><span class="p">(</span><span class="s">"end of statement"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">stores</span><span class="p">.</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span>
+<span class="w">                </span><span class="n">SMLoc</span><span class="o">::</span><span class="n">getFromPointer</span><span class="p">(</span>
+<span class="w">                    </span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">getMemoryBuffer</span><span class="p">(</span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">getMainFileID</span><span class="p">())</span>
+<span class="w">                        </span><span class="o">-&gt;</span><span class="n">getBufferStart</span><span class="p">()),</span>
+<span class="w">                </span><span class="s">"no Store() statement; nothing to import"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">success</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">LogicalResult</span><span class="w"> </span><span class="n">parseStatement</span><span class="p">()</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Identifier</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">unexpected</span><span class="p">(</span><span class="s">"a statement"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Token</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tok</span><span class="p">;</span>
+<span class="w">        </span><span class="n">consume</span><span class="p">();</span>
+
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">LParen</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">"Store"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">name</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"unknown statement '"</span><span class="p">)</span>
+<span class="w">                       </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"'; expected Store(...)"</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">parseStore</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">expect</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Equal</span><span class="p">,</span><span class="w"> </span><span class="s">"'=' or '('"</span><span class="p">)))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">parseDefinition</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">LogicalResult</span><span class="w"> </span><span class="n">parseDefinition</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Token</span><span class="w"> </span><span class="o">&amp;</span><span class="n">name</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">String</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Definition</span><span class="w"> </span><span class="n">def</span><span class="p">{</span><span class="n">Definition</span><span class="o">::</span><span class="n">DataFile</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="n">tok</span><span class="p">.</span><span class="n">spelling</span><span class="p">,</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="p">{}};</span>
+<span class="w">            </span><span class="n">consume</span><span class="p">();</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">define</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">def</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Identifier</span><span class="p">))</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">unexpected</span><span class="p">(</span><span class="s">"a quoted file name or FIR(...)"</span><span class="p">);</span>
+
+<span class="w">        </span><span class="n">Token</span><span class="w"> </span><span class="n">callee</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tok</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">callee</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">"FIR"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">callee</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"unknown filter '"</span><span class="p">)</span>
+<span class="w">                   </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">callee</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"'; expected FIR"</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">consume</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">expect</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">LParen</span><span class="p">,</span><span class="w"> </span><span class="s">"'('"</span><span class="p">)))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">Token</span><span class="o">&gt;</span><span class="w"> </span><span class="n">input</span><span class="p">,</span><span class="w"> </span><span class="n">coefficient</span><span class="p">;</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nb">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Token</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tok</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">expect</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Identifier</span><span class="p">,</span><span class="w"> </span><span class="s">"an argument name"</span><span class="p">))</span>
+<span class="w">                </span><span class="o">||</span><span class="w"> </span><span class="n">failed</span><span class="p">(</span><span class="n">expect</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Equal</span><span class="p">,</span><span class="w"> </span><span class="s">"'='"</span><span class="p">)))</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">            </span><span class="n">Token</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tok</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">expect</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Identifier</span><span class="p">,</span><span class="w"> </span><span class="s">"a name"</span><span class="p">)))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">Token</span><span class="o">&gt;*</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">key</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"in"</span><span class="w">  </span><span class="o">?</span><span class="w"> </span><span class="o">&amp;</span><span class="n">input</span>
+<span class="w">                                         </span><span class="o">:</span><span class="w"> </span><span class="n">key</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">"c"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="o">&amp;</span><span class="n">coefficient</span>
+<span class="w">                                                               </span><span class="o">:</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">slot</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">key</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"unknown FIR argument '"</span><span class="p">)</span>
+<span class="w">                       </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">key</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"'; expected 'in' or 'c'"</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">slot</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">key</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"duplicate FIR argument '"</span><span class="p">)</span>
+<span class="w">                       </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">key</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"'"</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="o">*</span><span class="n">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Comma</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">consume</span><span class="p">();</span>
+<span class="w">                </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">expect</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">RParen</span><span class="p">,</span><span class="w"> </span><span class="s">"',' or ')'"</span><span class="p">)))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">            </span><span class="k">break</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">input</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">coefficient</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">callee</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"FIR requires argument '"</span><span class="p">)</span>
+<span class="w">                   </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">input</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"c"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"in"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"'"</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="c1">// Resolving here rather than at emission rejects forward references,</span>
+<span class="w">        </span><span class="c1">// which also rules out cycles.</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">Definition</span><span class="o">*</span><span class="w"> </span><span class="n">in</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lookup</span><span class="p">(</span><span class="o">*</span><span class="n">input</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">Definition</span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lookup</span><span class="p">(</span><span class="o">*</span><span class="n">coefficient</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">in</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="o">-&gt;</span><span class="n">kind</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">Definition</span><span class="o">::</span><span class="n">DataFile</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">coefficient</span><span class="o">-&gt;</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"'"</span><span class="p">)</span>
+<span class="w">                   </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">coefficient</span><span class="o">-&gt;</span><span class="n">spelling</span>
+<span class="w">                   </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"' is a filter result; 'c' must name a data file"</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">Definition</span><span class="w"> </span><span class="n">def</span><span class="p">{</span>
+<span class="w">            </span><span class="n">Definition</span><span class="o">::</span><span class="n">FIR</span><span class="p">,</span>
+<span class="w">            </span><span class="n">name</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span>
+<span class="w">            </span><span class="p">{},</span>
+<span class="w">            </span><span class="n">input</span><span class="o">-&gt;</span><span class="n">spelling</span><span class="p">,</span>
+<span class="w">            </span><span class="n">coefficient</span><span class="o">-&gt;</span><span class="n">spelling</span><span class="p">};</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">define</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">def</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">LogicalResult</span><span class="w"> </span><span class="n">parseStore</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Token</span><span class="w"> </span><span class="o">&amp;</span><span class="n">keyword</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">consume</span><span class="p">();</span><span class="w"> </span><span class="c1">// '('</span>
+<span class="w">        </span><span class="n">Token</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tok</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">expect</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Identifier</span><span class="p">,</span><span class="w"> </span><span class="s">"a name"</span><span class="p">)))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tok</span><span class="p">.</span><span class="n">is</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">Comma</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">tok</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"Store() takes a single name; the "</span>
+<span class="w">                                           </span><span class="s">"output file is chosen by the "</span>
+<span class="w">                                           </span><span class="s">"caller, e.g. resin -o"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">expect</span><span class="p">(</span><span class="n">Token</span><span class="o">::</span><span class="n">RParen</span><span class="p">,</span><span class="w"> </span><span class="s">"')'"</span><span class="p">)))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">Definition</span><span class="o">*</span><span class="w"> </span><span class="n">def</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lookup</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">def</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">def</span><span class="o">-&gt;</span><span class="n">kind</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">Definition</span><span class="o">::</span><span class="n">FIR</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">name</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"'"</span><span class="p">)</span>
+<span class="w">                   </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="n">spelling</span>
+<span class="w">                   </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"' is a data file; Store() expects a filter result"</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StoreStmt</span><span class="w"> </span><span class="o">&amp;</span><span class="n">prev</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">stores</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">prev</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="n">spelling</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="n">InFlightDiagnostic</span><span class="w"> </span><span class="n">diag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">name</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"'"</span><span class="p">)</span>
+<span class="w">                                      </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"' is already stored"</span><span class="p">;</span>
+<span class="w">            </span><span class="n">diag</span><span class="p">.</span><span class="n">attachNote</span><span class="p">(</span><span class="n">getLoc</span><span class="p">(</span><span class="n">prev</span><span class="p">.</span><span class="n">loc</span><span class="p">))</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"previous Store() is here"</span><span class="p">;</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">diag</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">stores</span><span class="p">.</span><span class="n">push_back</span><span class="p">({</span><span class="n">name</span><span class="p">.</span><span class="n">spelling</span><span class="p">,</span><span class="w"> </span><span class="n">keyword</span><span class="p">.</span><span class="n">getLoc</span><span class="p">()});</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">success</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">LogicalResult</span><span class="w"> </span><span class="n">define</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Token</span><span class="w"> </span><span class="o">&amp;</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Definition</span><span class="w"> </span><span class="o">&amp;</span><span class="n">def</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">it</span><span class="p">,</span><span class="w"> </span><span class="n">inserted</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">definitions</span><span class="p">.</span><span class="n">try_emplace</span><span class="p">(</span><span class="n">name</span><span class="p">.</span><span class="n">spelling</span><span class="p">,</span><span class="w"> </span><span class="n">def</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">inserted</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">success</span><span class="p">();</span>
+<span class="w">        </span><span class="n">InFlightDiagnostic</span><span class="w"> </span><span class="n">diag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">emitError</span><span class="p">(</span><span class="n">name</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"redefinition of '"</span><span class="p">)</span>
+<span class="w">                                  </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"'"</span><span class="p">;</span>
+<span class="w">        </span><span class="n">diag</span><span class="p">.</span><span class="n">attachNote</span><span class="p">(</span><span class="n">getLoc</span><span class="p">(</span><span class="n">it</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">.</span><span class="n">loc</span><span class="p">))</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"previously defined here"</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">diag</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Definition</span><span class="o">*</span><span class="w"> </span><span class="n">lookup</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Token</span><span class="w"> </span><span class="o">&amp;</span><span class="n">name</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">definitions</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">name</span><span class="p">.</span><span class="n">spelling</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">it</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">definitions</span><span class="p">.</span><span class="n">end</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="o">&amp;</span><span class="n">it</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">;</span>
+<span class="w">        </span><span class="n">emitError</span><span class="p">(</span><span class="n">name</span><span class="p">.</span><span class="n">getLoc</span><span class="p">(),</span><span class="w"> </span><span class="s">"use of undefined name '"</span><span class="p">)</span>
+<span class="w">            </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="n">spelling</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"'"</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">//===------------------------------------------------------------------===//</span>
+<span class="w">    </span><span class="c1">// Data files</span>
+<span class="w">    </span><span class="c1">//===------------------------------------------------------------------===//</span>
+
+<span class="w">    </span><span class="n">FailureOr</span><span class="o">&lt;</span><span class="n">ArrayRef</span><span class="o">&lt;</span><span class="kt">int64_t</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">load</span><span class="p">(</span><span class="n">StringRef</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">cached</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dataCache</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cached</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">dataCache</span><span class="p">.</span><span class="n">end</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">ArrayRef</span><span class="p">(</span><span class="n">cached</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">);</span>
+
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">Definition</span><span class="w"> </span><span class="o">&amp;</span><span class="n">def</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">definitions</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">;</span>
+<span class="w">        </span><span class="n">SmallString</span><span class="o">&lt;</span><span class="mi">256</span><span class="o">&gt;</span><span class="w"> </span><span class="n">path</span><span class="p">(</span><span class="n">def</span><span class="p">.</span><span class="n">path</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">llvm</span><span class="o">::</span><span class="n">sys</span><span class="o">::</span><span class="n">path</span><span class="o">::</span><span class="n">is_absolute</span><span class="p">(</span><span class="n">path</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">baseDir</span><span class="p">;</span>
+<span class="w">            </span><span class="n">llvm</span><span class="o">::</span><span class="n">sys</span><span class="o">::</span><span class="n">path</span><span class="o">::</span><span class="n">append</span><span class="p">(</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="n">def</span><span class="p">.</span><span class="n">path</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">buffer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">llvm</span><span class="o">::</span><span class="n">MemoryBuffer</span><span class="o">::</span><span class="n">getFile</span><span class="p">(</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="cm">/*IsText=*/</span><span class="nb">true</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">buffer</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">emitError</span><span class="p">(</span><span class="n">def</span><span class="p">.</span><span class="n">loc</span><span class="p">,</span><span class="w"> </span><span class="s">"cannot read data file '"</span><span class="p">)</span>
+<span class="w">                </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"': "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">buffer</span><span class="p">.</span><span class="n">getError</span><span class="p">().</span><span class="n">message</span><span class="p">();</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="k">constexpr</span><span class="w"> </span><span class="n">StringLiteral</span><span class="w"> </span><span class="n">separators</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">" </span><span class="se">\t\r</span><span class="s">,"</span><span class="p">;</span>
+<span class="w">        </span><span class="n">SmallVector</span><span class="o">&lt;</span><span class="kt">int64_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">values</span><span class="p">;</span>
+<span class="w">        </span><span class="n">SmallVector</span><span class="o">&lt;</span><span class="n">StringRef</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lines</span><span class="p">;</span>
+<span class="w">        </span><span class="p">(</span><span class="o">*</span><span class="n">buffer</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">getBuffer</span><span class="p">().</span><span class="n">split</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">);</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">index</span><span class="p">,</span><span class="w"> </span><span class="n">line</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">llvm</span><span class="o">::</span><span class="n">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="p">.</span><span class="n">trim</span><span class="p">();</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">line</span><span class="p">.</span><span class="n">empty</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">line</span><span class="p">.</span><span class="n">starts_with</span><span class="p">(</span><span class="s">"#"</span><span class="p">))</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+<span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="p">.</span><span class="n">ltrim</span><span class="p">(</span><span class="n">separators</span><span class="p">);</span><span class="w"> </span><span class="o">!</span><span class="n">line</span><span class="p">.</span><span class="n">empty</span><span class="p">();</span>
+<span class="w">                 </span><span class="n">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="p">.</span><span class="n">ltrim</span><span class="p">(</span><span class="n">separators</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">StringRef</span><span class="w"> </span><span class="n">token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="p">.</span><span class="n">take_until</span><span class="p">(</span>
+<span class="w">                    </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">separators</span><span class="p">.</span><span class="n">contains</span><span class="p">(</span><span class="n">c</span><span class="p">);</span><span class="w"> </span><span class="p">});</span>
+<span class="w">                </span><span class="n">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">line</span><span class="p">.</span><span class="n">drop_front</span><span class="p">(</span><span class="n">token</span><span class="p">.</span><span class="n">size</span><span class="p">());</span>
+<span class="w">                </span><span class="kt">int64_t</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">token</span><span class="p">.</span><span class="n">getAsInteger</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">emitError</span><span class="p">(</span><span class="n">def</span><span class="p">.</span><span class="n">loc</span><span class="p">)</span>
+<span class="w">                        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">":"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">": '"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">token</span>
+<span class="w">                        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"' is not an integer; data must already be "</span>
+<span class="w">                           </span><span class="s">"quantized to Q"</span>
+<span class="w">                        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">fractionalBits</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">minValue</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">maxValue</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">emitError</span><span class="p">(</span><span class="n">def</span><span class="p">.</span><span class="n">loc</span><span class="p">)</span>
+<span class="w">                        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">":"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">": "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">value</span>
+<span class="w">                        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" does not fit in Q"</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">fractionalBits</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" (range ["</span>
+<span class="w">                        </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">minValue</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">", "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">maxValue</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"])"</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">                </span><span class="n">values</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="n">value</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">values</span><span class="p">.</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">emitError</span><span class="p">(</span><span class="n">def</span><span class="p">.</span><span class="n">loc</span><span class="p">,</span><span class="w"> </span><span class="s">"data file '"</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"' is empty"</span><span class="p">;</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ArrayRef</span><span class="p">(</span><span class="n">dataCache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">values</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">//===------------------------------------------------------------------===//</span>
+<span class="w">    </span><span class="c1">// Emission</span>
+<span class="w">    </span><span class="c1">//===------------------------------------------------------------------===//</span>
+
+<span class="w">    </span><span class="n">OwningOpRef</span><span class="o">&lt;</span><span class="n">ModuleOp</span><span class="o">&gt;</span><span class="w"> </span><span class="n">emit</span><span class="p">()</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">OpBuilder</span><span class="w"> </span><span class="nf">builder</span><span class="p">(</span><span class="n">context</span><span class="p">);</span>
+<span class="w">        </span><span class="n">OwningOpRef</span><span class="o">&lt;</span><span class="n">ModuleOp</span><span class="o">&gt;</span><span class="w"> </span><span class="k">module</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ModuleOp</span><span class="o">::</span><span class="n">create</span><span class="p">(</span><span class="n">getLoc</span><span class="p">(</span>
+<span class="w">            </span><span class="n">SMLoc</span><span class="o">::</span><span class="n">getFromPointer</span><span class="p">(</span>
+<span class="w">                </span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">getMemoryBuffer</span><span class="p">(</span><span class="n">sourceMgr</span><span class="p">.</span><span class="n">getMainFileID</span><span class="p">())</span>
+<span class="w">                    </span><span class="o">-&gt;</span><span class="n">getBufferStart</span><span class="p">())));</span>
+<span class="w">        </span><span class="n">fixedType</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base2</span><span class="o">::</span><span class="n">FixedType</span><span class="o">::</span><span class="n">get</span><span class="p">(</span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="n">integerBits</span><span class="p">,</span><span class="w"> </span><span class="n">fractionalBits</span><span class="p">);</span>
+
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">StoreStmt</span><span class="w"> </span><span class="o">&amp;</span><span class="n">store</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">stores</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// A FIR chain starts at exactly one signal file.</span>
+<span class="w">            </span><span class="n">StringRef</span><span class="w"> </span><span class="n">signal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">store</span><span class="p">.</span><span class="n">name</span><span class="p">;</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">definitions</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">signal</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">.</span><span class="n">kind</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Definition</span><span class="o">::</span><span class="n">FIR</span><span class="p">)</span>
+<span class="w">                </span><span class="n">signal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">definitions</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">signal</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">.</span><span class="n">input</span><span class="p">;</span>
+<span class="w">            </span><span class="n">FailureOr</span><span class="o">&lt;</span><span class="n">ArrayRef</span><span class="o">&lt;</span><span class="kt">int64_t</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">samples</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">load</span><span class="p">(</span><span class="n">signal</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">samples</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{};</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">signalType</span><span class="w"> </span><span class="o">=</span>
+<span class="w">                </span><span class="n">RankedTensorType</span><span class="o">::</span><span class="n">get</span><span class="p">({</span><span class="kt">int64_t</span><span class="p">(</span><span class="n">samples</span><span class="o">-&gt;</span><span class="n">size</span><span class="p">())},</span><span class="w"> </span><span class="n">fixedType</span><span class="p">);</span>
+
+<span class="w">            </span><span class="c1">// Names are unique, so are the functions named after them.</span>
+<span class="w">            </span><span class="n">builder</span><span class="p">.</span><span class="n">setInsertionPointToEnd</span><span class="p">(</span><span class="k">module</span><span class="o">-&gt;</span><span class="n">getBody</span><span class="p">());</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">func</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">func</span><span class="o">::</span><span class="n">FuncOp</span><span class="o">::</span><span class="n">create</span><span class="p">(</span>
+<span class="w">                </span><span class="n">builder</span><span class="p">,</span>
+<span class="w">                </span><span class="n">getLoc</span><span class="p">(</span><span class="n">store</span><span class="p">.</span><span class="n">loc</span><span class="p">),</span>
+<span class="w">                </span><span class="n">store</span><span class="p">.</span><span class="n">name</span><span class="p">,</span>
+<span class="w">                </span><span class="n">builder</span><span class="p">.</span><span class="n">getFunctionType</span><span class="p">({</span><span class="n">signalType</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="n">signalType</span><span class="p">}));</span>
+<span class="w">            </span><span class="n">entry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">func</span><span class="p">.</span><span class="n">addEntryBlock</span><span class="p">();</span>
+<span class="w">            </span><span class="n">builder</span><span class="p">.</span><span class="n">setInsertionPointToStart</span><span class="p">(</span><span class="n">entry</span><span class="p">);</span>
+
+<span class="w">            </span><span class="n">values</span><span class="p">.</span><span class="n">clear</span><span class="p">();</span>
+<span class="w">            </span><span class="n">constants</span><span class="p">.</span><span class="n">clear</span><span class="p">();</span>
+<span class="w">            </span><span class="n">lastConstant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span>
+<span class="w">            </span><span class="n">values</span><span class="p">[</span><span class="n">signal</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">entry</span><span class="o">-&gt;</span><span class="n">getArgument</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+<span class="w">            </span><span class="n">FailureOr</span><span class="o">&lt;</span><span class="n">Value</span><span class="o">&gt;</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">emitValue</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span><span class="w"> </span><span class="n">store</span><span class="p">.</span><span class="n">name</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">result</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{};</span>
+<span class="w">            </span><span class="n">func</span><span class="o">::</span><span class="n">ReturnOp</span><span class="o">::</span><span class="n">create</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span><span class="w"> </span><span class="n">getLoc</span><span class="p">(</span><span class="n">store</span><span class="p">.</span><span class="n">loc</span><span class="p">),</span><span class="w"> </span><span class="o">*</span><span class="n">result</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">module</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">FailureOr</span><span class="o">&lt;</span><span class="n">Value</span><span class="o">&gt;</span><span class="w"> </span><span class="n">emitValue</span><span class="p">(</span><span class="n">OpBuilder</span><span class="w"> </span><span class="o">&amp;</span><span class="n">builder</span><span class="p">,</span><span class="w"> </span><span class="n">StringRef</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">values</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">it</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">values</span><span class="p">.</span><span class="n">end</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">it</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">;</span>
+
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">Definition</span><span class="w"> </span><span class="o">&amp;</span><span class="n">def</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">definitions</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">;</span>
+<span class="w">        </span><span class="n">FailureOr</span><span class="o">&lt;</span><span class="n">Value</span><span class="o">&gt;</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">emitValue</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span><span class="w"> </span><span class="n">def</span><span class="p">.</span><span class="n">input</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">input</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">        </span><span class="n">FailureOr</span><span class="o">&lt;</span><span class="n">Value</span><span class="o">&gt;</span><span class="w"> </span><span class="n">coefficient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">emitCoefficients</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span><span class="w"> </span><span class="n">def</span><span class="p">.</span><span class="n">coefficient</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">coefficient</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+
+<span class="w">        </span><span class="n">Value</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span>
+<span class="w">            </span><span class="n">filter</span><span class="o">::</span><span class="n">FIROp</span><span class="o">::</span><span class="n">create</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span><span class="w"> </span><span class="n">getLoc</span><span class="p">(</span><span class="n">def</span><span class="p">.</span><span class="n">loc</span><span class="p">),</span><span class="w"> </span><span class="o">*</span><span class="n">input</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">coefficient</span><span class="p">)</span>
+<span class="w">                </span><span class="p">.</span><span class="n">getResult</span><span class="p">();</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">values</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">FailureOr</span><span class="o">&lt;</span><span class="n">Value</span><span class="o">&gt;</span><span class="w"> </span><span class="n">emitCoefficients</span><span class="p">(</span><span class="n">OpBuilder</span><span class="w"> </span><span class="o">&amp;</span><span class="n">builder</span><span class="p">,</span><span class="w"> </span><span class="n">StringRef</span><span class="w"> </span><span class="n">name</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">constants</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">it</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">constants</span><span class="p">.</span><span class="n">end</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">it</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">;</span>
+
+<span class="w">        </span><span class="n">FailureOr</span><span class="o">&lt;</span><span class="n">ArrayRef</span><span class="o">&lt;</span><span class="kt">int64_t</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">taps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">load</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">(</span><span class="n">taps</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">failure</span><span class="p">();</span>
+<span class="w">        </span><span class="kt">int64_t</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">taps</span><span class="o">-&gt;</span><span class="n">size</span><span class="p">();</span>
+
+<span class="w">        </span><span class="n">SmallVector</span><span class="o">&lt;</span><span class="n">APInt</span><span class="o">&gt;</span><span class="w"> </span><span class="n">bits</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int64_t</span><span class="w"> </span><span class="n">tap</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="o">*</span><span class="n">taps</span><span class="p">)</span>
+<span class="w">            </span><span class="n">bits</span><span class="p">.</span><span class="n">emplace_back</span><span class="p">(</span><span class="n">bitWidth</span><span class="p">,</span><span class="w"> </span><span class="n">tap</span><span class="p">,</span><span class="w"> </span><span class="cm">/*isSigned=*/</span><span class="nb">true</span><span class="p">);</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DenseIntElementsAttr</span><span class="o">::</span><span class="n">get</span><span class="p">(</span>
+<span class="w">            </span><span class="n">RankedTensorType</span><span class="o">::</span><span class="n">get</span><span class="p">({</span><span class="n">size</span><span class="p">},</span><span class="w"> </span><span class="n">builder</span><span class="p">.</span><span class="n">getIntegerType</span><span class="p">(</span><span class="n">bitWidth</span><span class="p">)),</span>
+<span class="w">            </span><span class="n">bits</span><span class="p">);</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">attr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base2</span><span class="o">::</span><span class="n">DenseBitsAttr</span><span class="o">::</span><span class="n">get</span><span class="p">(</span>
+<span class="w">            </span><span class="n">RankedTensorType</span><span class="o">::</span><span class="n">get</span><span class="p">({</span><span class="n">size</span><span class="p">},</span><span class="w"> </span><span class="n">fixedType</span><span class="p">),</span>
+<span class="w">            </span><span class="n">data</span><span class="p">);</span>
+
+<span class="w">        </span><span class="c1">// Constants go first in the function, in the order they are needed,</span>
+<span class="w">        </span><span class="c1">// so that the filters read as one chain below them.</span>
+<span class="w">        </span><span class="n">OpBuilder</span><span class="o">::</span><span class="n">InsertionGuard</span><span class="w"> </span><span class="nf">guard</span><span class="p">(</span><span class="n">builder</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">lastConstant</span><span class="p">)</span>
+<span class="w">            </span><span class="n">builder</span><span class="p">.</span><span class="n">setInsertionPointAfter</span><span class="p">(</span><span class="n">lastConstant</span><span class="p">);</span>
+<span class="w">        </span><span class="k">else</span>
+<span class="w">            </span><span class="n">builder</span><span class="p">.</span><span class="n">setInsertionPointToStart</span><span class="p">(</span><span class="n">entry</span><span class="p">);</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">constant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base2</span><span class="o">::</span><span class="n">ConstantOp</span><span class="o">::</span><span class="n">create</span><span class="p">(</span>
+<span class="w">            </span><span class="n">builder</span><span class="p">,</span>
+<span class="w">            </span><span class="n">getLoc</span><span class="p">(</span><span class="n">definitions</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">second</span><span class="p">.</span><span class="n">loc</span><span class="p">),</span>
+<span class="w">            </span><span class="n">attr</span><span class="p">);</span>
+<span class="w">        </span><span class="n">lastConstant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">constant</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">constants</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">constant</span><span class="p">.</span><span class="n">getResult</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">llvm</span><span class="o">::</span><span class="n">SourceMgr</span><span class="w"> </span><span class="o">&amp;</span><span class="n">sourceMgr</span><span class="p">;</span>
+<span class="w">    </span><span class="n">MLIRContext</span><span class="o">*</span><span class="w"> </span><span class="n">context</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Lexer</span><span class="w"> </span><span class="n">lexer</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Token</span><span class="w"> </span><span class="n">tok</span><span class="p">{</span><span class="n">Token</span><span class="o">::</span><span class="n">Eof</span><span class="p">,</span><span class="w"> </span><span class="p">{}};</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">baseDir</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">llvm</span><span class="o">::</span><span class="n">StringMap</span><span class="o">&lt;</span><span class="n">Definition</span><span class="o">&gt;</span><span class="w"> </span><span class="n">definitions</span><span class="p">;</span>
+<span class="w">    </span><span class="n">SmallVector</span><span class="o">&lt;</span><span class="n">StoreStmt</span><span class="o">&gt;</span><span class="w"> </span><span class="n">stores</span><span class="p">;</span>
+<span class="w">    </span><span class="n">llvm</span><span class="o">::</span><span class="n">StringMap</span><span class="o">&lt;</span><span class="n">SmallVector</span><span class="o">&lt;</span><span class="kt">int64_t</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">dataCache</span><span class="p">;</span>
+
+<span class="w">    </span><span class="n">Type</span><span class="w"> </span><span class="n">fixedType</span><span class="p">;</span>
+<span class="w">    </span><span class="n">llvm</span><span class="o">::</span><span class="n">StringMap</span><span class="o">&lt;</span><span class="n">Value</span><span class="o">&gt;</span><span class="w"> </span><span class="n">values</span><span class="p">;</span><span class="w">    </span><span class="c1">// per function</span>
+<span class="w">    </span><span class="n">llvm</span><span class="o">::</span><span class="n">StringMap</span><span class="o">&lt;</span><span class="n">Value</span><span class="o">&gt;</span><span class="w"> </span><span class="n">constants</span><span class="p">;</span><span class="w"> </span><span class="c1">// per function</span>
+<span class="w">    </span><span class="n">Block</span><span class="o">*</span><span class="w"> </span><span class="n">entry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span><span class="w">           </span><span class="c1">// per function</span>
+<span class="w">    </span><span class="n">Operation</span><span class="o">*</span><span class="w"> </span><span class="n">lastConstant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span><span class="w"> </span><span class="c1">// per function</span>
+<span class="p">};</span>
+
+<span class="p">}</span><span class="w"> </span><span class="c1">// namespace</span>
+
+<span class="n">OwningOpRef</span><span class="o">&lt;</span><span class="n">ModuleOp</span><span class="o">&gt;</span>
+<span class="n">mlir</span><span class="o">::</span><span class="n">filter</span><span class="o">::</span><span class="n">importFIRDSL</span><span class="p">(</span><span class="n">llvm</span><span class="o">::</span><span class="n">SourceMgr</span><span class="w"> </span><span class="o">&amp;</span><span class="n">sourceMgr</span><span class="p">,</span><span class="w"> </span><span class="n">MLIRContext</span><span class="o">*</span><span class="w"> </span><span class="n">context</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">context</span><span class="o">-&gt;</span><span class="n">loadDialect</span><span class="o">&lt;</span>
+<span class="w">        </span><span class="n">func</span><span class="o">::</span><span class="n">FuncDialect</span><span class="p">,</span>
+<span class="w">        </span><span class="n">base2</span><span class="o">::</span><span class="n">Base2Dialect</span><span class="p">,</span>
+<span class="w">        </span><span class="n">filter</span><span class="o">::</span><span class="n">FilterDialect</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">Importer</span><span class="p">(</span><span class="n">sourceMgr</span><span class="p">,</span><span class="w"> </span><span class="n">context</span><span class="p">).</span><span class="k">import</span><span class="p">();</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</section>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

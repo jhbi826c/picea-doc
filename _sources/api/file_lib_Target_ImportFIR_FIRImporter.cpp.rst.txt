@@ -1,0 +1,83 @@
+
+.. _file_lib_Target_ImportFIR_FIRImporter.cpp:
+
+File FIRImporter.cpp
+====================
+
+|exhale_lsh| :ref:`Parent directory <dir_lib_Target_ImportFIR>` (``lib/Target/ImportFIR``)
+
+.. |exhale_lsh| unicode:: U+021B0 .. UPWARDS ARROW WITH TIP LEFTWARDS
+
+
+
+Implementation of translation ImportFIR. 
+
+
+
+.. contents:: Contents
+   :local:
+   :backlinks: none
+
+Definition (``lib/Target/ImportFIR/FIRImporter.cpp``)
+-----------------------------------------------------
+
+
+.. toctree::
+   :maxdepth: 1
+
+   program_listing_file_lib_Target_ImportFIR_FIRImporter.cpp.rst
+
+
+
+Detailed Description
+--------------------
+
+Builds MLIR from the ``.fir`` DSL: # comment
+Name = "file"                   a data file of Q15 integers
+Name = FIR(in=<name>, c=<name>) a FIR filter over a signal file or
+                                another FIR result, with coefficients
+                                from a data file
+Store(<name>)                   export a FIR result as a function
+ Every ``Store(X)`` becomes ``func.func @X``, taking the signal at the root of X's FIR chain as its argument and returning X. Coefficients are embedded as ``base2.constant``s; the signal file only fixes the tensor size.
+
+Jiahong Bi (jiahong.bi@tu-dresden.de) 
+
+
+
+
+
+
+Includes
+--------
+
+
+- ``llvm/ADT/StringExtras.h``
+
+- ``llvm/ADT/StringMap.h``
+
+- ``llvm/Support/MemoryBuffer.h``
+
+- ``llvm/Support/Path.h``
+
+- ``mlir/Dialect/Func/IR/FuncOps.h``
+
+- ``mlir/IR/Builders.h``
+
+- ``mlir/IR/BuiltinAttributes.h``
+
+- ``mlir/IR/BuiltinTypes.h``
+
+- ``mlir/IR/Diagnostics.h``
+
+- ``optional``
+
+- ``picea-mlir/Dialect/Base2/IR/Base2.h`` (:ref:`file_include_picea-mlir_Dialect_Base2_IR_Base2.h`)
+
+- ``picea-mlir/Dialect/Filter/IR/Filter.h`` (:ref:`file_include_picea-mlir_Dialect_Filter_IR_Filter.h`)
+
+- ``picea-mlir/Target/ImportFIR/FIRImporter.h`` (:ref:`file_include_picea-mlir_Target_ImportFIR_FIRImporter.h`)
+
+
+
+
+

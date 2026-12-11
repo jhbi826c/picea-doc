@@ -1,0 +1,562 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Filters &mdash; picea 0.1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/collapsible-lists/css/tree_view.css?v=a885cde7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=01f34227"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/collapsible-lists/js/CollapsibleLists.compressed.js?v=73120307"></script>
+      <script src="../_static/collapsible-lists/js/apply-collapsible-lists.js?v=660e4f45"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="‘base2’ Dialect" href="../Dialects/Base2Ops.html" />
+    <link rel="prev" title="Exporting a Profiled Application to Mocasin" href="mocasin.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            picea
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Installation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../README.html">About the project</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#guides">Guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#related-projects">Related projects</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#development-environment-nix">Development Environment (Nix)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#build-on-ubuntu-24-04-no-nix">Build on Ubuntu 24.04 (no Nix)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#gurobi-license">Gurobi license</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#installing">Installing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#run-the-tests">Run the tests</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#build-the-documentation">Build the documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../README.html#compiling-a-design">Compiling a design</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="laksa.html">The FPGA variant using the LAKSA backend</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cgra.html">The CGRA Variant</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mocasin.html">Exporting a Profiled Application to Mocasin</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Filters</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#the-fir-dsl">The <code class="docutils literal notranslate"><span class="pre">.fir</span></code> DSL</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#statements">Statements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#data-files">Data files</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#output">Output</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#editor-support">Editor support</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#python-library">Python library</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#installation">Installation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#quick-start">Quick start</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#firfilter"><code class="docutils literal notranslate"><span class="pre">FIRFilter</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#construction">Construction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#generating-an-mlir-module">Generating an MLIR module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#properties">Properties</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#sosfilter"><code class="docutils literal notranslate"><span class="pre">SOSFilter</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#coefficient-formats">Coefficient formats</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id1">Construction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id2">Generating an MLIR module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id3">Properties</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#correspondence-with-the-matlab-code">Correspondence with the MATLAB code</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#example-script">Example script</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">MLIR Dialects</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../Dialects/Base2Ops.html">‘base2’ Dialect</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Dialects/CGRAOps.html">‘cgra’ Dialect</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Dialects/DFGOps.html">‘dfg’ Dialect</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Dialects/EmitHLSOps.html">‘emithls’ Dialect</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Dialects/FilterOps.html">‘filter’ Dialect</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Passes</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/PICEAConversionPasses.html">PICEA Conversion Passes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/CGRAPasses.html">CGRA Passes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/DFGPasses.html">DFG Passes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/EmitHLSPasses.html">Emit HLS Passes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/FuncExtPasses.html">Func Ext Passes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../Passes/LinalgExtPasses.html">Linalg Ext Passes</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">C++ API</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api/library_root.html">C++ API Reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">picea</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Filters</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/guides/filters.md.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="filters">
+<h1>Filters<a class="headerlink" href="#filters" title="Link to this heading"></a></h1>
+<p>There are two ways to describe signal filters for the <code class="docutils literal notranslate"><span class="pre">filter</span></code> dialect:</p>
+<ul class="simple">
+<li><p>The <a class="reference internal" href="#the-fir-dsl"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">.fir</span></code> DSL</span></a>, a small file format for FIR filters that
+<code class="docutils literal notranslate"><span class="pre">resin</span></code> compiles directly to MLIR. Use it to go from quantized coefficient
+files to a module with no code.</p></li>
+<li><p>The <a class="reference internal" href="#python-library"><span class="xref myst">Python library</span></a> <code class="docutils literal notranslate"><span class="pre">mlir_picea.filters</span></code>, for FIR and SOS
+(IIR) filters built from Python, e.g. from MATLAB <code class="docutils literal notranslate"><span class="pre">.mat</span></code> files.</p></li>
+</ul>
+<p>Both produce the same <code class="docutils literal notranslate"><span class="pre">filter.fir</span></code> IR for a FIR filter.</p>
+<section id="the-fir-dsl">
+<h2>The <code class="docutils literal notranslate"><span class="pre">.fir</span></code> DSL<a class="headerlink" href="#the-fir-dsl" title="Link to this heading"></a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">.fir</span></code> file names data files, applies FIR filters to them and says which
+results to keep:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Signal</span>   <span class="o">=</span> <span class="s2">"EM_EMG_SQUEEZE1_q15.txt"</span>
+<span class="n">Coeff_HP</span> <span class="o">=</span> <span class="s2">"HP_equiripple_b_q.txt"</span>
+<span class="n">Coeff_LP</span> <span class="o">=</span> <span class="s2">"LP_equiripple_b_q.txt"</span>
+
+<span class="n">hp_equiripple</span> <span class="o">=</span> <span class="n">FIR</span><span class="p">(</span><span class="ow">in</span><span class="o">=</span><span class="n">Signal</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="n">Coeff_HP</span><span class="p">)</span>
+<span class="n">lp_equiripple</span> <span class="o">=</span> <span class="n">FIR</span><span class="p">(</span><span class="ow">in</span><span class="o">=</span><span class="n">Signal</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="n">Coeff_LP</span><span class="p">)</span>
+<span class="n">emg_fir_lp_hp</span> <span class="o">=</span> <span class="n">FIR</span><span class="p">(</span><span class="ow">in</span><span class="o">=</span><span class="n">lp_equiripple</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="n">Coeff_HP</span><span class="p">)</span>  <span class="c1"># LP, then HP</span>
+
+<span class="n">Store</span><span class="p">(</span><span class="n">hp_equiripple</span><span class="p">)</span>
+<span class="n">Store</span><span class="p">(</span><span class="n">lp_equiripple</span><span class="p">)</span>
+<span class="n">Store</span><span class="p">(</span><span class="n">emg_fir_lp_hp</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Compile it with <code class="docutils literal notranslate"><span class="pre">resin</span></code>, which imports any <code class="docutils literal notranslate"><span class="pre">.fir</span></code> input to MLIR before doing
+anything else:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>resin<span class="w"> </span>design.fir<span class="w"> </span>-o<span class="w"> </span>design.mlir<span class="w">                           </span><span class="c1"># import only</span>
+resin<span class="w"> </span>design.fir<span class="w"> </span>-p<span class="w"> </span>convert-filter-to-linalg<span class="w"> </span>-o<span class="w"> </span>out.mlir<span class="w">  </span><span class="c1"># import, then lower</span>
+</pre></div>
+</div>
+<p>The import alone is <code class="docutils literal notranslate"><span class="pre">picea-translate</span> <span class="pre">--import-fir</span> <span class="pre">design.fir</span></code>.</p>
+<section id="statements">
+<h3>Statements<a class="headerlink" href="#statements" title="Link to this heading"></a></h3>
+<p>One statement per line; <code class="docutils literal notranslate"><span class="pre">#</span></code> starts a comment, also after a statement.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Statement</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Name</span> <span class="pre">=</span> <span class="pre">&quot;file&quot;</span></code></p></td>
+<td><p>Names a data file.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Name</span> <span class="pre">=</span> <span class="pre">FIR(in=X,</span> <span class="pre">c=Y)</span></code></p></td>
+<td><p>Filters <code class="docutils literal notranslate"><span class="pre">X</span></code> with the coefficients in data file <code class="docutils literal notranslate"><span class="pre">Y</span></code>. <code class="docutils literal notranslate"><span class="pre">X</span></code> is a data file (the signal) or another FIR’s result, so filters can be chained. The arguments may come in either order, and the call may span several lines.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Store(Name)</span></code></p></td>
+<td><p>Keeps FIR result <code class="docutils literal notranslate"><span class="pre">Name</span></code> as a function in the output.</p></td>
+</tr>
+</tbody>
+</table>
+<p>A name must be defined before it is used, and only once.</p>
+</section>
+<section id="data-files">
+<h3>Data files<a class="headerlink" href="#data-files" title="Link to this heading"></a></h3>
+<p>Paths are relative to the <code class="docutils literal notranslate"><span class="pre">.fir</span></code> file. A data file holds integers already
+quantized to Q15 (<code class="docutils literal notranslate"><span class="pre">round(x</span> <span class="pre">*</span> <span class="pre">2**15)</span></code>, in <code class="docutils literal notranslate"><span class="pre">[-32768,</span> <span class="pre">32767]</span></code>), one per line or
+several per line separated by spaces or commas. Lines starting with <code class="docutils literal notranslate"><span class="pre">#</span></code> are
+comments. These are the <code class="docutils literal notranslate"><span class="pre">*_q.txt</span></code> files <code class="docutils literal notranslate"><span class="pre">test_FIRfixed.m</span></code> writes.</p>
+<p>Only the coefficients end up in the IR. The signal file fixes the length of
+the input tensor, the samples themselves are not embedded.</p>
+</section>
+<section id="output">
+<h3>Output<a class="headerlink" href="#output" title="Link to this heading"></a></h3>
+<p>The whole <code class="docutils literal notranslate"><span class="pre">.fir</span></code> file becomes one module, with one function per <code class="docutils literal notranslate"><span class="pre">Store</span></code>, in
+order. A function is named after the result it stores and takes the signal at
+the start of that result’s FIR chain. The coefficients come first, in the
+order the chain uses them. <code class="docutils literal notranslate"><span class="pre">Store(emg_fir_lp_hp)</span></code> above becomes:</p>
+<div class="highlight-mlir notranslate"><div class="highlight"><pre><span></span>func.func @emg_fir_lp_hp(%arg0: tensor&lt;78400x!base2.fixed&lt;0, 15&gt;&gt;) -&gt; tensor&lt;78400x!base2.fixed&lt;0, 15&gt;&gt; {
+  %cst = base2.constant #base2.dense_bits&lt;tensor&lt;128x!base2.fixed&lt;0, 15&gt;&gt; = dense&lt;...&gt;&gt; : tensor&lt;128x!base2.fixed&lt;0, 15&gt;&gt;
+  %cst_0 = base2.constant #base2.dense_bits&lt;tensor&lt;151x!base2.fixed&lt;0, 15&gt;&gt; = dense&lt;...&gt;&gt; : tensor&lt;151x!base2.fixed&lt;0, 15&gt;&gt;
+  %fir_0 = filter.fir %arg0 coeff=%cst : tensor&lt;78400x!base2.fixed&lt;0, 15&gt;&gt; &lt;-&gt; tensor&lt;128x!base2.fixed&lt;0, 15&gt;&gt;
+  %fir_1 = filter.fir %fir_0 coeff=%cst_0 : tensor&lt;78400x!base2.fixed&lt;0, 15&gt;&gt; &lt;-&gt; tensor&lt;151x!base2.fixed&lt;0, 15&gt;&gt;
+  return %fir_1 : tensor&lt;78400x!base2.fixed&lt;0, 15&gt;&gt;
+}
+</pre></div>
+</div>
+<p>Ops carry the location of the <code class="docutils literal notranslate"><span class="pre">.fir</span></code> statement they come from, so
+diagnostics from later passes point back into the <code class="docutils literal notranslate"><span class="pre">.fir</span></code> file.</p>
+</section>
+<section id="editor-support">
+<h3>Editor support<a class="headerlink" href="#editor-support" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">tools/vscode-fir</span></code> is a VS Code extension for <code class="docutils literal notranslate"><span class="pre">.fir</span></code> files: highlighting,
+the importer’s diagnostics as you type, navigation, completion, hovers with
+data file sizes and tensor types, and previews of the imported or lowered
+MLIR. Build and install it with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cmake<span class="w"> </span>-DPICEA_BUILD_VSCODE_EXTENSION<span class="o">=</span>ON<span class="w"> </span>build
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--target<span class="w"> </span>build-vscode-fir
+code<span class="w"> </span>--install-extension<span class="w"> </span>build/tools/vscode-fir/picea-fir-0.1.0.vsix
+</pre></div>
+</div>
+<p>See <code class="docutils literal notranslate"><span class="pre">tools/vscode-fir/README.md</span></code> for its features and settings.</p>
+</section>
+</section>
+<section id="python-library">
+<h2>Python library<a class="headerlink" href="#python-library" title="Link to this heading"></a></h2>
+<p>Python classes for defining FIR and IIR filters and generating MLIR <code class="docutils literal notranslate"><span class="pre">filter</span></code>
+dialect modules from them. They mirror the MATLAB fixed-point filter workflow
+(found in <code class="docutils literal notranslate"><span class="pre">Fixed_point_implementation/</span></code>) and produce <code class="docutils literal notranslate"><span class="pre">filter.fir</span></code> /
+<code class="docutils literal notranslate"><span class="pre">filter.sos</span></code> MLIR operations from Python.</p>
+<section id="installation">
+<h3>Installation<a class="headerlink" href="#installation" title="Link to this heading"></a></h3>
+<p>The library is part of the <code class="docutils literal notranslate"><span class="pre">mlir_picea</span></code> package, which the
+<code class="docutils literal notranslate"><span class="pre">install-python-package</span></code> target installs into the project’s virtual
+environment:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--target<span class="w"> </span>install-python-package
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate
+python<span class="w"> </span>my_filter_script.py
+</pre></div>
+</div>
+<p>The installed <code class="docutils literal notranslate"><span class="pre">filters.py</span></code> is a copy made at build time, so rebuild that
+target after changing <code class="docutils literal notranslate"><span class="pre">python/mlir_picea/filters.py</span></code>.</p>
+<p>To load <code class="docutils literal notranslate"><span class="pre">.mat</span></code> files, <code class="docutils literal notranslate"><span class="pre">scipy</span></code> is required:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>scipy
+</pre></div>
+</div>
+</section>
+<section id="quick-start">
+<h3>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading"></a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">mlir_picea.filters</span><span class="w"> </span><span class="kn">import</span> <span class="n">FIRFilter</span><span class="p">,</span> <span class="n">SOSFilter</span>
+
+<span class="c1"># FIR: load coefficients from a text file and build an MLIR module</span>
+<span class="n">fir</span> <span class="o">=</span> <span class="n">FIRFilter</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s2">"HP_equiripple_b_q.txt"</span><span class="p">)</span>
+<span class="n">module</span> <span class="o">=</span> <span class="n">fir</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span><span class="n">input_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">module</span><span class="p">)</span>
+
+<span class="c1"># SOS: load from a MATLAB .mat file and build an MLIR module</span>
+<span class="n">sos</span> <span class="o">=</span> <span class="n">SOSFilter</span><span class="o">.</span><span class="n">from_mat_file</span><span class="p">(</span><span class="s2">"Hd_HP_BW.mat"</span><span class="p">,</span> <span class="n">filter_name</span><span class="o">=</span><span class="s2">"Hd_HP_BW"</span><span class="p">)</span>
+<span class="n">module</span> <span class="o">=</span> <span class="n">sos</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span><span class="n">input_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">module</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="firfilter">
+<h3><code class="docutils literal notranslate"><span class="pre">FIRFilter</span></code><a class="headerlink" href="#firfilter" title="Link to this heading"></a></h3>
+<p>Represents a FIR filter defined by its tap coefficients. Corresponds to
+<code class="docutils literal notranslate"><span class="pre">FIR_fixed.m</span></code>: the convolution <code class="docutils literal notranslate"><span class="pre">y[n]</span> <span class="pre">=</span> <span class="pre">Σ</span> <span class="pre">b[k]·x[n-k]</span></code>, mapped to the
+<code class="docutils literal notranslate"><span class="pre">filter.fir</span></code> MLIR operation.</p>
+<p><code class="docutils literal notranslate"><span class="pre">filter.fir</span></code> only accepts <code class="docutils literal notranslate"><span class="pre">!base2.fixed&lt;...&gt;</span></code> operands (see
+<code class="docutils literal notranslate"><span class="pre">Dialect/Base2</span></code>), so coefficients are Q15 (16-bit fixed point: 1 sign bit +
+0 integer bits + 15 fractional bits) integers in <code class="docutils literal notranslate"><span class="pre">[-32768,</span> <span class="pre">32767]</span></code>, the
+same format <code class="docutils literal notranslate"><span class="pre">test_FIRfixed.m</span></code> writes to the <code class="docutils literal notranslate"><span class="pre">*_q.txt</span></code> files
+(<code class="docutils literal notranslate"><span class="pre">b_q</span> <span class="pre">=</span> <span class="pre">round(b</span> <span class="pre">*</span> <span class="pre">2**15)</span></code>). Python has no fixed-point numeric type, so no
+quantization happens here: pass in the already-quantized integers.</p>
+<section id="construction">
+<h4>Construction<a class="headerlink" href="#construction" title="Link to this heading"></a></h4>
+<p><strong>From a sequence of coefficients (inline)</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fir</span> <span class="o">=</span> <span class="n">FIRFilter</span><span class="p">([</span><span class="mi">8192</span><span class="p">,</span> <span class="o">-</span><span class="mi">16384</span><span class="p">,</span> <span class="mi">8192</span><span class="p">,</span> <span class="o">-</span><span class="mi">4096</span><span class="p">,</span> <span class="mi">2048</span><span class="p">])</span>
+</pre></div>
+</div>
+<p><strong>From a text file</strong>, as <code class="docutils literal notranslate"><span class="pre">b_q</span> <span class="pre">=</span> <span class="pre">load('HP_equiripple_b_q.txt',</span> <span class="pre">'-ascii')</span></code> does</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fir</span> <span class="o">=</span> <span class="n">FIRFilter</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s2">"HP_equiripple_b_q.txt"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Text file format: one integer per line, or multiple values per line separated
+by spaces or commas. Lines starting with <code class="docutils literal notranslate"><span class="pre">#</span></code> are treated as comments.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># 5-tap bandpass coefficients (already quantized to Q15)</span>
+<span class="mi">8192</span>
+<span class="o">-</span><span class="mi">16384</span>
+<span class="mi">8192</span>
+<span class="o">-</span><span class="mi">4096</span>
+<span class="mi">2048</span>
+</pre></div>
+</div>
+<p><strong>From a NumPy <code class="docutils literal notranslate"><span class="pre">.npy</span></code> file</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fir</span> <span class="o">=</span> <span class="n">FIRFilter</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s2">"coefficients.npy"</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="generating-an-mlir-module">
+<h4>Generating an MLIR module<a class="headerlink" href="#generating-an-mlir-module" title="Link to this heading"></a></h4>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">module</span> <span class="o">=</span> <span class="n">fir</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span><span class="n">input_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s2">"hp_fir"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">module</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The generated module contains a single function:</p>
+<div class="highlight-mlir notranslate"><div class="highlight"><pre><span></span>func.func @hp_fir(%arg0: tensor&lt;1000x!base2.fixed&lt;0, 15&gt;&gt;) -&gt; tensor&lt;1000x!base2.fixed&lt;0, 15&gt;&gt; {
+  %cst = base2.constant #base2.dense_bits&lt;tensor&lt;5x!base2.fixed&lt;0, 15&gt;&gt; = dense&lt;[8192, -16384, 8192, -4096, 2048]&gt;&gt; : tensor&lt;5x!base2.fixed&lt;0, 15&gt;&gt;
+  %fir_0 = filter.fir %arg0 coeff=%cst : tensor&lt;1000x!base2.fixed&lt;0, 15&gt;&gt; &lt;-&gt; tensor&lt;5x!base2.fixed&lt;0, 15&gt;&gt;
+  return %fir_0 : tensor&lt;1000x!base2.fixed&lt;0, 15&gt;&gt;
+}
+</pre></div>
+</div>
+<p><strong>Parameters</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">input_size</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
+<td><p><em>(required)</em></p></td>
+<td><p>Number of samples in the input signal tensor</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">func_name</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;fir_filter&quot;</span></code></p></td>
+<td><p>Name of the generated MLIR function</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="properties">
+<h4>Properties<a class="headerlink" href="#properties" title="Link to this heading"></a></h4>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fir</span><span class="o">.</span><span class="n">n_taps</span>          <span class="c1"># int: number of filter taps</span>
+<span class="n">fir</span><span class="o">.</span><span class="n">coefficients</span>    <span class="c1"># list[int]: copy of the Q15-quantized tap weights</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="sosfilter">
+<h3><code class="docutils literal notranslate"><span class="pre">SOSFilter</span></code><a class="headerlink" href="#sosfilter" title="Link to this heading"></a></h3>
+<p>Represents an IIR filter as a cascade of second-order sections (biquads).
+Corresponds to chained calls to <code class="docutils literal notranslate"><span class="pre">IIRbiquad_fixed.m</span></code>, mapped to the
+<code class="docutils literal notranslate"><span class="pre">filter.sos</span></code> MLIR operation.</p>
+<section id="coefficient-formats">
+<h4>Coefficient formats<a class="headerlink" href="#coefficient-formats" title="Link to this heading"></a></h4>
+<p>Two row formats are accepted and automatically distinguished:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Format</p></th>
+<th class="head"><p>Columns</p></th>
+<th class="head"><p>Source</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>MLIR (5-column)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[b0,</span> <span class="pre">b1,</span> <span class="pre">b2,</span> <span class="pre">a1,</span> <span class="pre">a2]</span></code></p></td>
+<td><p>default in this library</p></td>
+</tr>
+<tr class="row-odd"><td><p>MATLAB (6-column)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[b0,</span> <span class="pre">b1,</span> <span class="pre">b2,</span> <span class="pre">a0=1,</span> <span class="pre">a1,</span> <span class="pre">a2]</span></code></p></td>
+<td><p>MATLAB <code class="docutils literal notranslate"><span class="pre">sosMatrix</span></code> field</p></td>
+</tr>
+</tbody>
+</table>
+<p>When 6-column rows are provided, column 3 (<code class="docutils literal notranslate"><span class="pre">a0</span> <span class="pre">=</span> <span class="pre">1</span></code>) is dropped automatically.</p>
+</section>
+<section id="id1">
+<h4>Construction<a class="headerlink" href="#id1" title="Link to this heading"></a></h4>
+<p><strong>From a MATLAB <code class="docutils literal notranslate"><span class="pre">.mat</span></code> file</strong>, the most direct path from the existing <code class="docutils literal notranslate"><span class="pre">.mat</span></code>
+files in <code class="docutils literal notranslate"><span class="pre">Fixed_point_implementation/double_IIR_Filters/</span></code></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Requires: pip install scipy</span>
+<span class="n">sos</span> <span class="o">=</span> <span class="n">SOSFilter</span><span class="o">.</span><span class="n">from_mat_file</span><span class="p">(</span>
+    <span class="s2">"Fixed_point_implementation/double_IIR_Filters/Hd_HP_BW.mat"</span><span class="p">,</span>
+    <span class="n">filter_name</span><span class="o">=</span><span class="s2">"Hd_HP_BW"</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">.mat</span></code> file must contain a <code class="docutils literal notranslate"><span class="pre">dfilt</span></code> object with <code class="docutils literal notranslate"><span class="pre">sosMatrix</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ScaleValues</span></code> fields, the format MATLAB’s filter design toolbox produces and
+the provided <code class="docutils literal notranslate"><span class="pre">.mat</span></code> files use (<code class="docutils literal notranslate"><span class="pre">Hd_HP_BW.mat</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Hd_LP_BW.mat</span></code>, <code class="docutils literal notranslate"><span class="pre">Hd_notch.mat</span></code>, <code class="docutils literal notranslate"><span class="pre">Hd_PB_Ch.mat</span></code>).</p>
+<p><strong>From per-stage b/a text files</strong>, as <code class="docutils literal notranslate"><span class="pre">test_SOSfixed.m</span></code> loads them</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Mirrors:</span>
+<span class="c1">#   b1_q = load('Hd_LP_BW_b1q.txt', '-ascii')</span>
+<span class="c1">#   a1_q = load('Hd_LP_BW_a1q.txt', '-ascii')</span>
+<span class="n">sos</span> <span class="o">=</span> <span class="n">SOSFilter</span><span class="o">.</span><span class="n">from_stage_files</span><span class="p">(</span>
+    <span class="n">b_files</span><span class="o">=</span><span class="p">[</span><span class="s2">"Hd_LP_BW_b1q.txt"</span><span class="p">,</span> <span class="s2">"Hd_LP_BW_b2q.txt"</span><span class="p">],</span>
+    <span class="n">a_files</span><span class="o">=</span><span class="p">[</span><span class="s2">"Hd_LP_BW_a1q.txt"</span><span class="p">,</span> <span class="s2">"Hd_LP_BW_a2q.txt"</span><span class="p">],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Each file must contain exactly 3 values <code class="docutils literal notranslate"><span class="pre">[b0,</span> <span class="pre">b1,</span> <span class="pre">b2]</span></code> or <code class="docutils literal notranslate"><span class="pre">[a0,</span> <span class="pre">a1,</span> <span class="pre">a2]</span></code>.
+<code class="docutils literal notranslate"><span class="pre">a0</span></code> is ignored (it is the <code class="docutils literal notranslate"><span class="pre">Q14</span></code> normalization factor in the MATLAB quantized
+files; only <code class="docutils literal notranslate"><span class="pre">a1</span></code> and <code class="docutils literal notranslate"><span class="pre">a2</span></code> are used in the biquad difference equation).</p>
+<p><strong>Inline, in the MLIR 5-column format</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">sos</span> <span class="o">=</span> <span class="n">SOSFilter</span><span class="p">(</span>
+    <span class="n">sos_matrix</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.227050287</span><span class="p">,</span> <span class="mf">0.451408339</span><span class="p">],</span>   <span class="c1"># stage 1</span>
+        <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span>  <span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.163591166</span><span class="p">,</span> <span class="mf">0.045748877</span><span class="p">],</span>   <span class="c1"># stage 2</span>
+    <span class="p">],</span>
+    <span class="n">scale_values</span><span class="o">=</span><span class="p">[</span><span class="mf">0.306089513</span><span class="p">,</span> <span class="mf">0.220539428</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>       <span class="c1"># n_stages + 1 values</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>Inline, in the MATLAB 6-column format</strong> (column 3 is dropped)</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">sos</span> <span class="o">=</span> <span class="n">SOSFilter</span><span class="p">(</span>
+    <span class="n">sos_matrix</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.227050287</span><span class="p">,</span> <span class="mf">0.451408339</span><span class="p">],</span>
+        <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span>  <span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.163591166</span><span class="p">,</span> <span class="mf">0.045748877</span><span class="p">],</span>
+    <span class="p">],</span>
+    <span class="n">scale_values</span><span class="o">=</span><span class="p">[</span><span class="mf">0.306089513</span><span class="p">,</span> <span class="mf">0.220539428</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="id2">
+<h4>Generating an MLIR module<a class="headerlink" href="#id2" title="Link to this heading"></a></h4>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">module</span> <span class="o">=</span> <span class="n">sos</span><span class="o">.</span><span class="n">build_module</span><span class="p">(</span><span class="n">input_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">func_name</span><span class="o">=</span><span class="s2">"hp_bw_sos"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">module</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Example output (2-stage SOS with scale):</p>
+<div class="highlight-mlir notranslate"><div class="highlight"><pre><span></span>func.func @hp_bw_sos(%arg0: tensor&lt;1000x!base2.fixed&lt;1, 14&gt;&gt;) -&gt; tensor&lt;1000x!base2.fixed&lt;1, 14&gt;&gt; {
+  %cst   = base2.constant #base2.dense_bits&lt;tensor&lt;2x5x!base2.fixed&lt;1, 14&gt;&gt; = dense&lt;[[16384, -32768, 16384, -3719, 7389],
+                                                                                   [16384, -32768, 16384, -2671, 737]]&gt;&gt; : tensor&lt;2x5x!base2.fixed&lt;1, 14&gt;&gt;
+  %cst_0 = base2.constant #base2.dense_bits&lt;tensor&lt;3x!base2.fixed&lt;1, 14&gt;&gt; = dense&lt;[5014, 3604, 16384]&gt;&gt; : tensor&lt;3x!base2.fixed&lt;1, 14&gt;&gt;
+  %sos_0 = filter.sos %arg0 coeff=%cst scale=%cst_0
+               : tensor&lt;1000x!base2.fixed&lt;1, 14&gt;&gt; &lt;-&gt; tensor&lt;2x5x!base2.fixed&lt;1, 14&gt;&gt;, tensor&lt;3x!base2.fixed&lt;1, 14&gt;&gt;
+  return %sos_0 : tensor&lt;1000x!base2.fixed&lt;1, 14&gt;&gt;
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">filter.sos</span></code> takes <code class="docutils literal notranslate"><span class="pre">!base2.fixed&lt;...&gt;</span></code> operands, like <code class="docutils literal notranslate"><span class="pre">filter.fir</span></code>. Here every
+value is Q14 (<code class="docutils literal notranslate"><span class="pre">!base2.fixed&lt;1,</span> <span class="pre">14&gt;</span></code>, range <code class="docutils literal notranslate"><span class="pre">[-2,</span> <span class="pre">2)</span></code>), written as raw integers
+<code class="docutils literal notranslate"><span class="pre">round(x</span> <span class="pre">*</span> <span class="pre">2**14)</span></code>: <code class="docutils literal notranslate"><span class="pre">-2.0</span></code> is <code class="docutils literal notranslate"><span class="pre">-32768</span></code>, <code class="docutils literal notranslate"><span class="pre">-0.227</span></code> is <code class="docutils literal notranslate"><span class="pre">-3719</span></code>.</p>
+<p><strong>Parameters</strong></p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">input_size</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
+<td><p><em>(required)</em></p></td>
+<td><p>Number of samples in the input signal tensor</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">func_name</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;sos_filter&quot;</span></code></p></td>
+<td><p>Name of the generated MLIR function</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="id3">
+<h4>Properties<a class="headerlink" href="#id3" title="Link to this heading"></a></h4>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">sos</span><span class="o">.</span><span class="n">n_stages</span>        <span class="c1"># int: number of biquad stages</span>
+<span class="n">sos</span><span class="o">.</span><span class="n">sos_matrix</span>      <span class="c1"># list[list[float]]: 5-column coefficient matrix (copy)</span>
+<span class="n">sos</span><span class="o">.</span><span class="n">scale_values</span>    <span class="c1"># list[float] | None: scale values (copy), or None</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="correspondence-with-the-matlab-code">
+<h3>Correspondence with the MATLAB code<a class="headerlink" href="#correspondence-with-the-matlab-code" title="Link to this heading"></a></h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>MATLAB</p></th>
+<th class="head"><p>Python</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">b_q</span> <span class="pre">=</span> <span class="pre">load('HP_equiripple_b_q.txt',</span> <span class="pre">'-ascii')</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FIRFilter.from_file(&quot;HP_equiripple_b_q.txt&quot;)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">FIR_fixed(b_q,</span> <span class="pre">N_taps,</span> <span class="pre">x_buffer,</span> <span class="pre">sample)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fir.build_module(input_size)</span></code> → <code class="docutils literal notranslate"><span class="pre">filter.fir</span></code> op</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">filtro.sosMatrix</span></code>, <code class="docutils literal notranslate"><span class="pre">filtro.ScaleValues</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SOSFilter.from_mat_file(&quot;Hd_HP_BW.mat&quot;,</span> <span class="pre">&quot;Hd_HP_BW&quot;)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">IIRbiquad_fixed(b,</span> <span class="pre">a,</span> <span class="pre">xb,</span> <span class="pre">yb,</span> <span class="pre">sample)</span></code> × N</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sos.build_module(input_size)</span></code> → <code class="docutils literal notranslate"><span class="pre">filter.sos</span></code> op</p></td>
+</tr>
+<tr class="row-even"><td><p>6-column <code class="docutils literal notranslate"><span class="pre">sosMatrix</span></code> row <code class="docutils literal notranslate"><span class="pre">[b0,b1,b2,1,a1,a2]</span></code></p></td>
+<td><p>5-column <code class="docutils literal notranslate"><span class="pre">[b0,b1,b2,a1,a2]</span></code> (converted automatically)</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="example-script">
+<h3>Example script<a class="headerlink" href="#example-script" title="Link to this heading"></a></h3>
+<p>See <code class="docutils literal notranslate"><span class="pre">python/examples/Dialect/Filter/filters_usage.py</span></code> for a runnable script
+covering all construction methods.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Run from the repo root, inside the Nix dev shell</span>
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate
+python<span class="w"> </span>python/examples/Dialect/Filter/filters_usage.py
+</pre></div>
+</div>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="mocasin.html" class="btn btn-neutral float-left" title="Exporting a Profiled Application to Mocasin" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../Dialects/Base2Ops.html" class="btn btn-neutral float-right" title="‘base2’ Dialect" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

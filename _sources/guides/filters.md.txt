@@ -1,0 +1,352 @@
+# Filters
+
+There are two ways to describe signal filters for the `filter` dialect:
+
+- The [`.fir` DSL](#the-fir-dsl), a small file format for FIR filters that
+  `resin` compiles directly to MLIR. Use it to go from quantized coefficient
+  files to a module with no code.
+- The [Python library](#python-library) `mlir_picea.filters`, for FIR and SOS
+  (IIR) filters built from Python, e.g. from MATLAB `.mat` files.
+
+Both produce the same `filter.fir` IR for a FIR filter.
+
+## The `.fir` DSL
+
+A `.fir` file names data files, applies FIR filters to them and says which
+results to keep:
+
+```
+Signal   = "EM_EMG_SQUEEZE1_q15.txt"
+Coeff_HP = "HP_equiripple_b_q.txt"
+Coeff_LP = "LP_equiripple_b_q.txt"
+
+hp_equiripple = FIR(in=Signal, c=Coeff_HP)
+lp_equiripple = FIR(in=Signal, c=Coeff_LP)
+emg_fir_lp_hp = FIR(in=lp_equiripple, c=Coeff_HP)  # LP, then HP
+
+Store(hp_equiripple)
+Store(lp_equiripple)
+Store(emg_fir_lp_hp)
+```
+
+Compile it with `resin`, which imports any `.fir` input to MLIR before doing
+anything else:
+
+```bash
+resin design.fir -o design.mlir                           # import only
+resin design.fir -p convert-filter-to-linalg -o out.mlir  # import, then lower
+```
+
+The import alone is `picea-translate --import-fir design.fir`.
+
+### Statements
+
+One statement per line; `#` starts a comment, also after a statement.
+
+| Statement | Meaning |
+|-----------|---------|
+| `Name = "file"` | Names a data file. |
+| `Name = FIR(in=X, c=Y)` | Filters `X` with the coefficients in data file `Y`. `X` is a data file (the signal) or another FIR's result, so filters can be chained. The arguments may come in either order, and the call may span several lines. |
+| `Store(Name)` | Keeps FIR result `Name` as a function in the output. |
+
+A name must be defined before it is used, and only once.
+
+### Data files
+
+Paths are relative to the `.fir` file. A data file holds integers already
+quantized to Q15 (`round(x * 2**15)`, in `[-32768, 32767]`), one per line or
+several per line separated by spaces or commas. Lines starting with `#` are
+comments. These are the `*_q.txt` files `test_FIRfixed.m` writes.
+
+Only the coefficients end up in the IR. The signal file fixes the length of
+the input tensor, the samples themselves are not embedded.
+
+### Output
+
+The whole `.fir` file becomes one module, with one function per `Store`, in
+order. A function is named after the result it stores and takes the signal at
+the start of that result's FIR chain. The coefficients come first, in the
+order the chain uses them. `Store(emg_fir_lp_hp)` above becomes:
+
+```mlir
+func.func @emg_fir_lp_hp(%arg0: tensor<78400x!base2.fixed<0, 15>>) -> tensor<78400x!base2.fixed<0, 15>> {
+  %cst = base2.constant #base2.dense_bits<tensor<128x!base2.fixed<0, 15>> = dense<...>> : tensor<128x!base2.fixed<0, 15>>
+  %cst_0 = base2.constant #base2.dense_bits<tensor<151x!base2.fixed<0, 15>> = dense<...>> : tensor<151x!base2.fixed<0, 15>>
+  %fir_0 = filter.fir %arg0 coeff=%cst : tensor<78400x!base2.fixed<0, 15>> <-> tensor<128x!base2.fixed<0, 15>>
+  %fir_1 = filter.fir %fir_0 coeff=%cst_0 : tensor<78400x!base2.fixed<0, 15>> <-> tensor<151x!base2.fixed<0, 15>>
+  return %fir_1 : tensor<78400x!base2.fixed<0, 15>>
+}
+```
+
+Ops carry the location of the `.fir` statement they come from, so
+diagnostics from later passes point back into the `.fir` file.
+
+### Editor support
+
+`tools/vscode-fir` is a VS Code extension for `.fir` files: highlighting,
+the importer's diagnostics as you type, navigation, completion, hovers with
+data file sizes and tensor types, and previews of the imported or lowered
+MLIR. Build and install it with:
+
+```bash
+cmake -DPICEA_BUILD_VSCODE_EXTENSION=ON build
+cmake --build build --target build-vscode-fir
+code --install-extension build/tools/vscode-fir/picea-fir-0.1.0.vsix
+```
+
+See `tools/vscode-fir/README.md` for its features and settings.
+
+## Python library
+
+Python classes for defining FIR and IIR filters and generating MLIR `filter`
+dialect modules from them. They mirror the MATLAB fixed-point filter workflow
+(found in `Fixed_point_implementation/`) and produce `filter.fir` /
+`filter.sos` MLIR operations from Python.
+
+### Installation
+
+The library is part of the `mlir_picea` package, which the
+`install-python-package` target installs into the project's virtual
+environment:
+
+```bash
+cmake --build build --target install-python-package
+source .venv/bin/activate
+python my_filter_script.py
+```
+
+The installed `filters.py` is a copy made at build time, so rebuild that
+target after changing `python/mlir_picea/filters.py`.
+
+To load `.mat` files, `scipy` is required:
+
+```bash
+pip install scipy
+```
+
+### Quick start
+
+```python
+from mlir_picea.filters import FIRFilter, SOSFilter
+
+# FIR: load coefficients from a text file and build an MLIR module
+fir = FIRFilter.from_file("HP_equiripple_b_q.txt")
+module = fir.build_module(input_size=1000)
+print(module)
+
+# SOS: load from a MATLAB .mat file and build an MLIR module
+sos = SOSFilter.from_mat_file("Hd_HP_BW.mat", filter_name="Hd_HP_BW")
+module = sos.build_module(input_size=1000)
+print(module)
+```
+
+### `FIRFilter`
+
+Represents a FIR filter defined by its tap coefficients. Corresponds to
+`FIR_fixed.m`: the convolution `y[n] = Σ b[k]·x[n-k]`, mapped to the
+`filter.fir` MLIR operation.
+
+`filter.fir` only accepts `!base2.fixed<...>` operands (see
+`Dialect/Base2`), so coefficients are Q15 (16-bit fixed point: 1 sign bit +
+0 integer bits + 15 fractional bits) integers in `[-32768, 32767]`, the
+same format `test_FIRfixed.m` writes to the `*_q.txt` files
+(`b_q = round(b * 2**15)`). Python has no fixed-point numeric type, so no
+quantization happens here: pass in the already-quantized integers.
+
+#### Construction
+
+**From a sequence of coefficients (inline)**
+
+```python
+fir = FIRFilter([8192, -16384, 8192, -4096, 2048])
+```
+
+**From a text file**, as `b_q = load('HP_equiripple_b_q.txt', '-ascii')` does
+
+```python
+fir = FIRFilter.from_file("HP_equiripple_b_q.txt")
+```
+
+Text file format: one integer per line, or multiple values per line separated
+by spaces or commas. Lines starting with `#` are treated as comments.
+
+```
+# 5-tap bandpass coefficients (already quantized to Q15)
+8192
+-16384
+8192
+-4096
+2048
+```
+
+**From a NumPy `.npy` file**
+
+```python
+fir = FIRFilter.from_file("coefficients.npy")
+```
+
+#### Generating an MLIR module
+
+```python
+module = fir.build_module(input_size=1000, func_name="hp_fir")
+print(module)
+```
+
+The generated module contains a single function:
+
+```mlir
+func.func @hp_fir(%arg0: tensor<1000x!base2.fixed<0, 15>>) -> tensor<1000x!base2.fixed<0, 15>> {
+  %cst = base2.constant #base2.dense_bits<tensor<5x!base2.fixed<0, 15>> = dense<[8192, -16384, 8192, -4096, 2048]>> : tensor<5x!base2.fixed<0, 15>>
+  %fir_0 = filter.fir %arg0 coeff=%cst : tensor<1000x!base2.fixed<0, 15>> <-> tensor<5x!base2.fixed<0, 15>>
+  return %fir_0 : tensor<1000x!base2.fixed<0, 15>>
+}
+```
+
+**Parameters**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `input_size` | `int` | *(required)* | Number of samples in the input signal tensor |
+| `func_name` | `str` | `"fir_filter"` | Name of the generated MLIR function |
+
+#### Properties
+
+```python
+fir.n_taps          # int: number of filter taps
+fir.coefficients    # list[int]: copy of the Q15-quantized tap weights
+```
+
+### `SOSFilter`
+
+Represents an IIR filter as a cascade of second-order sections (biquads).
+Corresponds to chained calls to `IIRbiquad_fixed.m`, mapped to the
+`filter.sos` MLIR operation.
+
+#### Coefficient formats
+
+Two row formats are accepted and automatically distinguished:
+
+| Format | Columns | Source |
+|--------|---------|--------|
+| MLIR (5-column) | `[b0, b1, b2, a1, a2]` | default in this library |
+| MATLAB (6-column) | `[b0, b1, b2, a0=1, a1, a2]` | MATLAB `sosMatrix` field |
+
+When 6-column rows are provided, column 3 (`a0 = 1`) is dropped automatically.
+
+#### Construction
+
+**From a MATLAB `.mat` file**, the most direct path from the existing `.mat`
+files in `Fixed_point_implementation/double_IIR_Filters/`
+
+```python
+# Requires: pip install scipy
+sos = SOSFilter.from_mat_file(
+    "Fixed_point_implementation/double_IIR_Filters/Hd_HP_BW.mat",
+    filter_name="Hd_HP_BW",
+)
+```
+
+The `.mat` file must contain a `dfilt` object with `sosMatrix` and
+`ScaleValues` fields, the format MATLAB's filter design toolbox produces and
+the provided `.mat` files use (`Hd_HP_BW.mat`,
+`Hd_LP_BW.mat`, `Hd_notch.mat`, `Hd_PB_Ch.mat`).
+
+**From per-stage b/a text files**, as `test_SOSfixed.m` loads them
+
+```python
+# Mirrors:
+#   b1_q = load('Hd_LP_BW_b1q.txt', '-ascii')
+#   a1_q = load('Hd_LP_BW_a1q.txt', '-ascii')
+sos = SOSFilter.from_stage_files(
+    b_files=["Hd_LP_BW_b1q.txt", "Hd_LP_BW_b2q.txt"],
+    a_files=["Hd_LP_BW_a1q.txt", "Hd_LP_BW_a2q.txt"],
+)
+```
+
+Each file must contain exactly 3 values `[b0, b1, b2]` or `[a0, a1, a2]`.
+`a0` is ignored (it is the `Q14` normalization factor in the MATLAB quantized
+files; only `a1` and `a2` are used in the biquad difference equation).
+
+**Inline, in the MLIR 5-column format**
+
+```python
+sos = SOSFilter(
+    sos_matrix=[
+        [1.0, -2.0, 1.0, -0.227050287, 0.451408339],   # stage 1
+        [1.0,  2.0, 1.0, -0.163591166, 0.045748877],   # stage 2
+    ],
+    scale_values=[0.306089513, 0.220539428, 1.0],       # n_stages + 1 values
+)
+```
+
+**Inline, in the MATLAB 6-column format** (column 3 is dropped)
+
+```python
+sos = SOSFilter(
+    sos_matrix=[
+        [1.0, -2.0, 1.0, 1.0, -0.227050287, 0.451408339],
+        [1.0,  2.0, 1.0, 1.0, -0.163591166, 0.045748877],
+    ],
+    scale_values=[0.306089513, 0.220539428, 1.0],
+)
+```
+
+#### Generating an MLIR module
+
+```python
+module = sos.build_module(input_size=1000, func_name="hp_bw_sos")
+print(module)
+```
+
+Example output (2-stage SOS with scale):
+
+```mlir
+func.func @hp_bw_sos(%arg0: tensor<1000x!base2.fixed<1, 14>>) -> tensor<1000x!base2.fixed<1, 14>> {
+  %cst   = base2.constant #base2.dense_bits<tensor<2x5x!base2.fixed<1, 14>> = dense<[[16384, -32768, 16384, -3719, 7389],
+                                                                                   [16384, -32768, 16384, -2671, 737]]>> : tensor<2x5x!base2.fixed<1, 14>>
+  %cst_0 = base2.constant #base2.dense_bits<tensor<3x!base2.fixed<1, 14>> = dense<[5014, 3604, 16384]>> : tensor<3x!base2.fixed<1, 14>>
+  %sos_0 = filter.sos %arg0 coeff=%cst scale=%cst_0
+               : tensor<1000x!base2.fixed<1, 14>> <-> tensor<2x5x!base2.fixed<1, 14>>, tensor<3x!base2.fixed<1, 14>>
+  return %sos_0 : tensor<1000x!base2.fixed<1, 14>>
+}
+```
+
+`filter.sos` takes `!base2.fixed<...>` operands, like `filter.fir`. Here every
+value is Q14 (`!base2.fixed<1, 14>`, range `[-2, 2)`), written as raw integers
+`round(x * 2**14)`: `-2.0` is `-32768`, `-0.227` is `-3719`.
+
+**Parameters**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `input_size` | `int` | *(required)* | Number of samples in the input signal tensor |
+| `func_name` | `str` | `"sos_filter"` | Name of the generated MLIR function |
+
+#### Properties
+
+```python
+sos.n_stages        # int: number of biquad stages
+sos.sos_matrix      # list[list[float]]: 5-column coefficient matrix (copy)
+sos.scale_values    # list[float] | None: scale values (copy), or None
+```
+
+### Correspondence with the MATLAB code
+
+| MATLAB | Python |
+|--------|--------|
+| `b_q = load('HP_equiripple_b_q.txt', '-ascii')` | `FIRFilter.from_file("HP_equiripple_b_q.txt")` |
+| `FIR_fixed(b_q, N_taps, x_buffer, sample)` | `fir.build_module(input_size)` → `filter.fir` op |
+| `filtro.sosMatrix`, `filtro.ScaleValues` | `SOSFilter.from_mat_file("Hd_HP_BW.mat", "Hd_HP_BW")` |
+| `IIRbiquad_fixed(b, a, xb, yb, sample)` × N | `sos.build_module(input_size)` → `filter.sos` op |
+| 6-column `sosMatrix` row `[b0,b1,b2,1,a1,a2]` | 5-column `[b0,b1,b2,a1,a2]` (converted automatically) |
+
+### Example script
+
+See `python/examples/Dialect/Filter/filters_usage.py` for a runnable script
+covering all construction methods.
+
+```bash
+# Run from the repo root, inside the Nix dev shell
+source .venv/bin/activate
+python python/examples/Dialect/Filter/filters_usage.py
+```

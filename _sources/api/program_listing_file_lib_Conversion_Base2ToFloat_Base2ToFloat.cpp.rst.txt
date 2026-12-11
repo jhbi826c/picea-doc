@@ -1,0 +1,473 @@
+
+.. _program_listing_file_lib_Conversion_Base2ToFloat_Base2ToFloat.cpp:
+
+Program Listing for File Base2ToFloat.cpp
+=========================================
+
+|exhale_lsh| :ref:`Return to documentation for file <file_lib_Conversion_Base2ToFloat_Base2ToFloat.cpp>` (``lib/Conversion/Base2ToFloat/Base2ToFloat.cpp``)
+
+.. |exhale_lsh| unicode:: U+021B0 .. UPWARDS ARROW WITH TIP LEFTWARDS
+
+.. code-block:: cpp
+
+   
+   
+   #include "picea-mlir/Conversion/Base2ToFloat/Base2ToFloat.h"
+   
+   #include "mlir/Dialect/Arith/IR/Arith.h"
+   #include "mlir/Dialect/Func/IR/FuncOps.h"
+   #include "mlir/Dialect/Linalg/IR/Linalg.h"
+   #include "mlir/Dialect/Tensor/IR/Tensor.h"
+   #include "mlir/IR/Builders.h"
+   #include "mlir/IR/BuiltinOps.h"
+   #include "mlir/IR/TypeUtilities.h"
+   #include "picea-mlir/Dialect/Base2/IR/Base2.h"
+   #include "picea-mlir/Dialect/Base2/IR/Base2Attributes.h"
+   #include "picea-mlir/Dialect/Base2/IR/Base2Types.h"
+   #include "llvm/ADT/TypeSwitch.h"
+   
+   #include <cmath>
+   
+   namespace mlir {
+   #define GEN_PASS_DEF_CONVERTBASE2TOFLOAT
+   #include "picea-mlir/Conversion/Passes.h.inc"
+   } // namespace mlir
+   
+   using namespace mlir;
+   
+   namespace {
+   
+   base2::FixedType getFixedElement(Type type)
+   {
+       return dyn_cast<base2::FixedType>(getElementTypeOrSelf(type));
+   }
+   
+   Type replaceFixed(Type type, Type element)
+   {
+       if (!getFixedElement(type)) return type;
+       if (auto shaped = dyn_cast<ShapedType>(type)) return shaped.clone(element);
+       return element;
+   }
+   
+   FunctionType
+   replaceFixed(FunctionType type, function_ref<Type(Type)> convert)
+   {
+       auto map = [&](TypeRange types) {
+           return llvm::map_to_vector(types, [&](Type t) { return convert(t); });
+       };
+       return FunctionType::get(
+           type.getContext(),
+           map(type.getInputs()),
+           map(type.getResults()));
+   }
+   
+   bool isReal(Type type)
+   {
+       Type element = getElementTypeOrSelf(type);
+       return isa<base2::FixedType, FloatType>(element);
+   }
+   
+   double getLSB(base2::FixedType fixed)
+   {
+       return std::ldexp(1.0, -static_cast<int>(fixed.getFractionalBits()));
+   }
+   
+   Value createF32(OpBuilder &b, Location loc, double value)
+   {
+       return arith::ConstantOp::create(b, loc, b.getF32FloatAttr(value));
+   }
+   
+   //===----------------------------------------------------------------------===//
+   // Function boundaries
+   //===----------------------------------------------------------------------===//
+   
+   Value rawToReal(OpBuilder &b, Location loc, Value raw, base2::FixedType fixed)
+   {
+       Value real = arith::SIToFPOp::create(b, loc, b.getF32Type(), raw);
+       return arith::MulFOp::create(b, loc, real, createF32(b, loc, getLSB(fixed)));
+   }
+   
+   Value realToRaw(
+       OpBuilder &b,
+       Location loc,
+       Value real,
+       base2::FixedType fixed,
+       IntegerType rawType)
+   {
+       Value scaled =
+           arith::MulFOp::create(b, loc, real, createF32(b, loc, 1 / getLSB(fixed)));
+       Value nonNegative = arith::CmpFOp::create(
+           b,
+           loc,
+           arith::CmpFPredicate::OGE,
+           scaled,
+           createF32(b, loc, 0));
+       Value half = arith::SelectOp::create(
+           b,
+           loc,
+           nonNegative,
+           createF32(b, loc, 0.5),
+           createF32(b, loc, -0.5));
+       Value rounded = arith::AddFOp::create(b, loc, scaled, half);
+   
+       double limit = std::ldexp(1.0, static_cast<int>(rawType.getWidth()) - 1);
+       Value low = createF32(b, loc, -limit);
+       Value high = createF32(b, loc, limit - 1);
+       Value tooLow = arith::CmpFOp::create(
+           b,
+           loc,
+           arith::CmpFPredicate::OLT,
+           rounded,
+           low);
+       rounded = arith::SelectOp::create(b, loc, tooLow, low, rounded);
+       Value tooHigh = arith::CmpFOp::create(
+           b,
+           loc,
+           arith::CmpFPredicate::OGT,
+           rounded,
+           high);
+       rounded = arith::SelectOp::create(b, loc, tooHigh, high, rounded);
+       return arith::FPToSIOp::create(b, loc, rawType, rounded);
+   }
+   
+   Value mapElements(
+       OpBuilder &b,
+       Location loc,
+       Value input,
+       RankedTensorType resultType,
+       function_ref<Value(OpBuilder &, Location, Value)> body)
+   {
+       Value init = tensor::EmptyOp::create(
+           b,
+           loc,
+           resultType.getShape(),
+           resultType.getElementType());
+       unsigned rank = resultType.getRank();
+       SmallVector<AffineMap> maps(2, b.getMultiDimIdentityMap(rank));
+       SmallVector<utils::IteratorType> iterators(
+           rank,
+           utils::IteratorType::parallel);
+       auto generic = linalg::GenericOp::create(
+           b,
+           loc,
+           TypeRange{resultType},
+           ValueRange{input},
+           ValueRange{init},
+           maps,
+           iterators,
+           [&](OpBuilder &nested, Location nestedLoc, ValueRange args) {
+               linalg::YieldOp::create(
+                   nested,
+                   nestedLoc,
+                   body(nested, nestedLoc, args[0]));
+           });
+       return generic.getResult(0);
+   }
+   
+   FailureOr<Value> convertAtBoundary(
+       OpBuilder &b,
+       Location loc,
+       Value value,
+       Type resultType,
+       base2::FixedType fixed,
+       bool toReal)
+   {
+       auto convertElement = [&](OpBuilder &nested, Location nestedLoc, Value v) {
+           if (toReal) return rawToReal(nested, nestedLoc, v, fixed);
+           return realToRaw(
+               nested,
+               nestedLoc,
+               v,
+               fixed,
+               cast<IntegerType>(getElementTypeOrSelf(resultType)));
+       };
+       if (!isa<ShapedType>(resultType)) return convertElement(b, loc, value);
+   
+       auto tensorType = dyn_cast<RankedTensorType>(resultType);
+       if (!tensorType || !tensorType.hasStaticShape())
+           return emitError(loc, "fixed-point ")
+                  << resultType
+                  << " at a function boundary must be a statically shaped tensor";
+       return mapElements(b, loc, value, tensorType, convertElement);
+   }
+   
+   LogicalResult convertBoundary(func::FuncOp funcOp)
+   {
+       MLIRContext* context = funcOp.getContext();
+       auto toRaw = [&](Type type) {
+           base2::FixedType fixed = getFixedElement(type);
+           if (!fixed) return type;
+           return replaceFixed(
+               type,
+               IntegerType::get(context, fixed.getBitWidth()));
+       };
+       auto toF32 = [&](Type type) {
+           return replaceFixed(type, Float32Type::get(context));
+       };
+   
+       OpBuilder b(context);
+       Block &entry = funcOp.front();
+       b.setInsertionPointToStart(&entry);
+       for (BlockArgument arg : entry.getArguments()) {
+           Type type = arg.getType();
+           base2::FixedType fixed = getFixedElement(type);
+           if (!fixed) continue;
+           auto uses = llvm::map_to_vector(
+               arg.getUses(),
+               [](OpOperand &use) { return &use; });
+           arg.setType(toRaw(type));
+           FailureOr<Value> real =
+               convertAtBoundary(b, arg.getLoc(), arg, toF32(type), fixed, true);
+           if (failed(real)) return failure();
+           for (OpOperand* use : uses) use->set(*real);
+       }
+   
+       // The signature says what is returned: the value may already be f32.
+       ArrayRef<Type> resultTypes = funcOp.getFunctionType().getResults();
+       WalkResult walk = funcOp.walk([&](func::ReturnOp returnOp) {
+           b.setInsertionPoint(returnOp);
+           for (OpOperand &operand : returnOp->getOpOperands()) {
+               Type type = resultTypes[operand.getOperandNumber()];
+               base2::FixedType fixed = getFixedElement(type);
+               if (!fixed) continue;
+               FailureOr<Value> raw = convertAtBoundary(
+                   b,
+                   returnOp.getLoc(),
+                   operand.get(),
+                   toRaw(type),
+                   fixed,
+                   false);
+               if (failed(raw)) return WalkResult::interrupt();
+               operand.set(*raw);
+           }
+           return WalkResult::advance();
+       });
+       if (walk.wasInterrupted()) return failure();
+   
+       funcOp.setFunctionType(replaceFixed(funcOp.getFunctionType(), toRaw));
+       return success();
+   }
+   
+   //===----------------------------------------------------------------------===//
+   // Base2 ops
+   //===----------------------------------------------------------------------===//
+   
+   arith::CmpFPredicate getCmpFPredicate(base2::OrderingPredicate predicate)
+   {
+       using P = base2::OrderingPredicate;
+       using F = arith::CmpFPredicate;
+       switch (predicate) {
+       case P::Falsum: return F::AlwaysFalse;
+       case P::OrderedAndEqual: return F::OEQ;
+       case P::OrderedAndGreater: return F::OGT;
+       case P::OrderedAndGreaterOrEqual: return F::OGE;
+       case P::OrderedAndLess: return F::OLT;
+       case P::OrderedAndLessOrEqual: return F::OLE;
+       case P::OrderedAndUnequal: return F::ONE;
+       case P::Ordered: return F::ORD;
+       case P::Unordered: return F::UNO;
+       case P::UnorderedOrEqual: return F::UEQ;
+       case P::UnorderedOrGreater: return F::UGT;
+       case P::UnorderedOrGreaterOrEqual: return F::UGE;
+       case P::UnorderedOrLess: return F::ULT;
+       case P::UnorderedOrLessOrEqual: return F::ULE;
+       case P::UnorderedOrUnequal: return F::UNE;
+       case P::Verum: return F::AlwaysTrue;
+       }
+       llvm_unreachable("unknown ordering predicate");
+   }
+   
+   FailureOr<TypedAttr>
+   convertConstant(Operation* op, Attribute value, base2::FixedType fixed)
+   {
+       Builder b(op->getContext());
+       double lsb = getLSB(fixed);
+       if (auto bits = dyn_cast<base2::BitsAttr>(value))
+           return TypedAttr(b.getF32FloatAttr(
+               bits.getValue().asUInt().signedRoundToDouble() * lsb));
+   
+       if (auto dense = dyn_cast<base2::DenseBitsAttr>(value)) {
+           auto type = dyn_cast<RankedTensorType>(dense.getShapedType());
+           if (!type) return op->emitError("expected a tensor constant");
+           SmallVector<float> reals;
+           for (const APInt &raw : dense.getData().getValues<APInt>())
+               reals.push_back(raw.signedRoundToDouble() * lsb);
+           return TypedAttr(DenseElementsAttr::get(
+               type.clone(b.getF32Type()),
+               ArrayRef<float>(reals)));
+       }
+       return op->emitError("unsupported fixed-point constant ") << value;
+   }
+   
+   LogicalResult replaceBase2Op(Operation* op)
+   {
+       OpBuilder b(op);
+       Location loc = op->getLoc();
+       auto replaceWith = [&](Value value) {
+           op->getResult(0).replaceAllUsesWith(value);
+           op->erase();
+           return success();
+       };
+       auto replaceWithOp = [&](StringRef name) {
+           OperationState state(loc, name);
+           state.addOperands(op->getOperands());
+           state.addTypes(op->getResultTypes());
+           return replaceWith(b.create(state)->getResult(0));
+       };
+   
+       if (auto constantOp = dyn_cast<base2::ConstantOp>(op)) {
+           base2::FixedType fixed = getFixedElement(op->getResult(0).getType());
+           if (!fixed) return success();
+           FailureOr<TypedAttr> value =
+               convertConstant(op, constantOp.getValue(), fixed);
+           if (failed(value)) return failure();
+           return replaceWith(arith::ConstantOp::create(b, loc, *value));
+       }
+       if (auto castOp = dyn_cast<base2::ArithCastOp>(op)) {
+           Type from = castOp.getFrom().getType();
+           Type to = castOp.getTo().getType();
+           if (!getFixedElement(from) && !getFixedElement(to)) return success();
+           // Whether an integer stands for a value or for raw bits is not said.
+           if (!isReal(from) || !isReal(to))
+               return op->emitError("no floating-point equivalent of a cast from ")
+                      << from << " to " << to;
+           // Between fixed-point formats, a cast only changes the precision f32
+           // already exceeds; to or from a float, only the float's width counts.
+           Type f32 = b.getF32Type();
+           auto fromFloat = cast<FloatType>(
+               getElementTypeOrSelf(replaceFixed(from, f32)));
+           auto toFloat =
+               cast<FloatType>(getElementTypeOrSelf(replaceFixed(to, f32)));
+           if (fromFloat == toFloat) return replaceWith(castOp.getFrom());
+           Type result = replaceFixed(to, f32);
+           if (fromFloat.getWidth() < toFloat.getWidth())
+               return replaceWith(
+                   arith::ExtFOp::create(b, loc, result, castOp.getFrom()));
+           return replaceWith(
+               arith::TruncFOp::create(b, loc, result, castOp.getFrom()));
+       }
+       if (auto cmpOp = dyn_cast<base2::ArithCmpOp>(op)) {
+           if (!isReal(cmpOp.getLhs().getType())) return success();
+           return replaceWith(arith::CmpFOp::create(
+               b,
+               loc,
+               getCmpFPredicate(cmpOp.getPredicate()),
+               cmpOp.getLhs(),
+               cmpOp.getRhs()));
+       }
+       if (auto selectOp = dyn_cast<base2::ArithSelectOp>(op)) {
+           if (!isReal(selectOp.getType())) return success();
+           return replaceWith(arith::SelectOp::create(
+               b,
+               loc,
+               selectOp.getCondition(),
+               selectOp.getTrueValue(),
+               selectOp.getFalseValue()));
+       }
+   
+       if (op->getNumResults() != 1 || !isReal(op->getResult(0).getType()))
+           return success();
+       StringRef name =
+           llvm::TypeSwitch<Operation*, StringRef>(op)
+               .Case<base2::ArithAddOp>(
+                   [](auto) { return arith::AddFOp::getOperationName(); })
+               .Case<base2::ArithSubOp>(
+                   [](auto) { return arith::SubFOp::getOperationName(); })
+               .Case<base2::ArithMulOp>(
+                   [](auto) { return arith::MulFOp::getOperationName(); })
+               .Case<base2::ArithDivOp>(
+                   [](auto) { return arith::DivFOp::getOperationName(); })
+               .Case<base2::ArithRemOp>(
+                   [](auto) { return arith::RemFOp::getOperationName(); })
+               .Case<base2::ArithMinOp>(
+                   [](auto) { return arith::MinimumFOp::getOperationName(); })
+               .Case<base2::ArithMaxOp>(
+                   [](auto) { return arith::MaximumFOp::getOperationName(); })
+               .Default([](Operation*) { return StringRef(); });
+       if (name.empty()) {
+           return op->emitError("'")
+                  << op->getName() << "' has no floating-point equivalent";
+       }
+       return replaceWithOp(name);
+   }
+   
+   //===----------------------------------------------------------------------===//
+   // Pass
+   //===----------------------------------------------------------------------===//
+   
+   bool mentionsFixed(Operation* op)
+   {
+       auto isFixed = [](Type type) { return !!getFixedElement(type); };
+       if (llvm::any_of(op->getResultTypes(), isFixed)) return true;
+       if (auto funcOp = dyn_cast<func::FuncOp>(op)) {
+           FunctionType type = funcOp.getFunctionType();
+           if (llvm::any_of(type.getInputs(), isFixed)
+               || llvm::any_of(type.getResults(), isFixed))
+               return true;
+       }
+       for (Region &region : op->getRegions())
+           for (Block &block : region)
+               if (llvm::any_of(block.getArgumentTypes(), isFixed)) return true;
+       return false;
+   }
+   
+   struct ConvertBase2ToFloatPass
+           : impl::ConvertBase2ToFloatBase<ConvertBase2ToFloatPass> {
+       void runOnOperation() override
+       {
+           ModuleOp moduleOp = getOperation();
+           MLIRContext* context = &getContext();
+           if (!moduleOp->walk([](Operation* op) {
+                            return mentionsFixed(op) ? WalkResult::interrupt()
+                                                     : WalkResult::advance();
+                        })
+                    .wasInterrupted())
+               return;
+   
+           // The steps below go through IR whose types do not line up until the
+           // last one has run, so nothing may verify in between.
+   
+           // Base2 ops go while their operands still carry the fixed-point types
+           // that say what they compute, users before the ops they use, so that
+           // no operand has been replaced yet.
+           SmallVector<Operation*> base2Ops;
+           moduleOp->walk([&](Operation* op) {
+               if (op->getName().getDialectNamespace()
+                   == base2::Base2Dialect::getDialectNamespace())
+                   base2Ops.push_back(op);
+           });
+           for (Operation* op : llvm::reverse(base2Ops))
+               if (failed(replaceBase2Op(op))) return signalPassFailure();
+   
+           // Public functions keep the raw bits at their boundary.
+           for (auto funcOp : moduleOp.getOps<func::FuncOp>()) {
+               if (!funcOp.isPublic() || funcOp.isExternal()) continue;
+               if (failed(convertBoundary(funcOp))) return signalPassFailure();
+           }
+   
+           // Finally every remaining fixed-point type becomes f32.
+           auto toF32 = [&](Type type) {
+               return replaceFixed(type, Float32Type::get(context));
+           };
+           moduleOp->walk([&](Operation* op) {
+               for (Region &region : op->getRegions())
+                   for (Block &block : region)
+                       for (BlockArgument arg : block.getArguments())
+                           arg.setType(toF32(arg.getType()));
+               for (OpResult result : op->getResults())
+                   result.setType(toF32(result.getType()));
+               if (auto funcOp = dyn_cast<func::FuncOp>(op))
+                   funcOp.setFunctionType(
+                       replaceFixed(funcOp.getFunctionType(), toF32));
+           });
+   
+           moduleOp->setAttr(kFixedPointInFloatAttrName, UnitAttr::get(context));
+       }
+   };
+   
+   } // namespace
+   
+   std::unique_ptr<Pass> mlir::createConvertBase2ToFloatPass()
+   {
+       return std::make_unique<ConvertBase2ToFloatPass>();
+   }

@@ -1,0 +1,46 @@
+
+.. _program_listing_file_lib_Target_ImportFIR_TranslateRegistration.cpp:
+
+Program Listing for File TranslateRegistration.cpp
+==================================================
+
+|exhale_lsh| :ref:`Return to documentation for file <file_lib_Target_ImportFIR_TranslateRegistration.cpp>` (``lib/Target/ImportFIR/TranslateRegistration.cpp``)
+
+.. |exhale_lsh| unicode:: U+021B0 .. UPWARDS ARROW WITH TIP LEFTWARDS
+
+.. code-block:: cpp
+
+   
+   
+   #include "mlir/Dialect/Func/IR/FuncOps.h"
+   #include "mlir/Tools/mlir-translate/Translation.h"
+   #include "picea-mlir/Dialect/Base2/IR/Base2.h"
+   #include "picea-mlir/Dialect/Filter/IR/Filter.h"
+   #include "picea-mlir/Target/ImportFIR/FIRImporter.h"
+   
+   using namespace mlir;
+   
+   namespace mlir {
+   
+   //===----------------------------------------------------------------------===//
+   // Translation registration
+   //===----------------------------------------------------------------------===//
+   
+   void registerImportFIRTranslation()
+   {
+       TranslateToMLIRRegistration reg(
+           "import-fir",
+           "translate a .fir DSL file to the filter dialect",
+           [](llvm::SourceMgr &sourceMgr, MLIRContext* context) {
+               return OwningOpRef<Operation*>(
+                   filter::importFIRDSL(sourceMgr, context));
+           },
+           [](DialectRegistry &registry) {
+               registry.insert<
+                   func::FuncDialect,
+                   base2::Base2Dialect,
+                   filter::FilterDialect>();
+           });
+   }
+   
+   } // namespace mlir

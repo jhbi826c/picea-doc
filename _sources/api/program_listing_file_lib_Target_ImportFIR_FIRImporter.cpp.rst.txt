@@ -1,0 +1,560 @@
+
+.. _program_listing_file_lib_Target_ImportFIR_FIRImporter.cpp:
+
+Program Listing for File FIRImporter.cpp
+========================================
+
+|exhale_lsh| :ref:`Return to documentation for file <file_lib_Target_ImportFIR_FIRImporter.cpp>` (``lib/Target/ImportFIR/FIRImporter.cpp``)
+
+.. |exhale_lsh| unicode:: U+021B0 .. UPWARDS ARROW WITH TIP LEFTWARDS
+
+.. code-block:: cpp
+
+   
+   
+   #include "picea-mlir/Target/ImportFIR/FIRImporter.h"
+   
+   #include "mlir/Dialect/Func/IR/FuncOps.h"
+   #include "mlir/IR/Builders.h"
+   #include "mlir/IR/BuiltinAttributes.h"
+   #include "mlir/IR/BuiltinTypes.h"
+   #include "mlir/IR/Diagnostics.h"
+   #include "picea-mlir/Dialect/Base2/IR/Base2.h"
+   #include "picea-mlir/Dialect/Filter/IR/Filter.h"
+   #include "llvm/ADT/StringExtras.h"
+   #include "llvm/ADT/StringMap.h"
+   #include "llvm/Support/MemoryBuffer.h"
+   #include "llvm/Support/Path.h"
+   
+   #include <optional>
+   
+   using namespace mlir;
+   
+   namespace {
+   
+   constexpr unsigned integerBits = 0;
+   constexpr unsigned fractionalBits = 15;
+   constexpr unsigned bitWidth = 1 + integerBits + fractionalBits;
+   constexpr int64_t minValue = -(int64_t(1) << (bitWidth - 1));
+   constexpr int64_t maxValue = (int64_t(1) << (bitWidth - 1)) - 1;
+   
+   //===----------------------------------------------------------------------===//
+   // Lexer
+   //===----------------------------------------------------------------------===//
+   
+   struct Token {
+       enum Kind {
+           Identifier,
+           String, // `spelling` excludes the quotes
+           LParen,
+           RParen,
+           Comma,
+           Equal,
+           Newline,
+           Eof,
+           Error,
+       };
+   
+       Kind kind;
+       StringRef spelling;
+   
+       SMLoc getLoc() const { return SMLoc::getFromPointer(spelling.data()); }
+       bool is(Kind k) const { return kind == k; }
+   };
+   
+   class Lexer {
+   public:
+       explicit Lexer(StringRef buffer) : cur(buffer.begin()), end(buffer.end())
+       {}
+   
+       Token lex()
+       {
+           while (cur != end) {
+               if (*cur == '#') {
+                   while (cur != end && *cur != '\n') ++cur;
+               } else if (*cur == '\n' && depth == 0) {
+                   return make(Token::Newline, 1);
+               } else if (llvm::isSpace(*cur)) {
+                   ++cur;
+               } else {
+                   break;
+               }
+           }
+           if (cur == end) return make(Token::Eof, 0);
+   
+           switch (*cur) {
+           case '(': ++depth; return make(Token::LParen, 1);
+           case ')':
+               if (depth > 0) --depth;
+               return make(Token::RParen, 1);
+           case ',': return make(Token::Comma, 1);
+           case '=': return make(Token::Equal, 1);
+           case '"': {
+               const char* begin = ++cur;
+               while (cur != end && *cur != '"' && *cur != '\n') ++cur;
+               if (cur == end || *cur != '"')
+                   return {Token::Error, StringRef(begin - 1, cur - begin + 1)};
+               return {Token::String, StringRef(begin, cur++ - begin)};
+           }
+           default: break;
+           }
+   
+           const char* begin = cur;
+           if (llvm::isAlpha(*cur) || *cur == '_') {
+               while (cur != end && (llvm::isAlnum(*cur) || *cur == '_')) ++cur;
+               return {Token::Identifier, StringRef(begin, cur - begin)};
+           }
+           return make(Token::Error, 1);
+       }
+   
+   private:
+       Token make(Token::Kind kind, size_t length)
+       {
+           Token tok{kind, StringRef(cur, length)};
+           cur += length;
+           return tok;
+       }
+   
+       const char* cur;
+       const char* end;
+       unsigned depth = 0;
+   };
+   
+   //===----------------------------------------------------------------------===//
+   // Importer
+   //===----------------------------------------------------------------------===//
+   
+   StringRef getSourcePath(StringRef id)
+   {
+       if (!id.consume_front("within split at ")) return id;
+       id = id.rtrim();
+       id.consume_back("offset");
+       return id.rtrim().rsplit(':').first;
+   }
+   
+   struct Definition {
+       enum Kind { DataFile, FIR };
+   
+       Kind kind;
+       SMLoc loc;
+       StringRef path;        // DataFile: as written in the .fir file
+       StringRef input;       // FIR: signal file or FIR result it filters
+       StringRef coefficient; // FIR: data file holding its taps
+   };
+   
+   struct StoreStmt {
+       StringRef name;
+       SMLoc loc;
+   };
+   
+   class Importer {
+   public:
+       Importer(llvm::SourceMgr &sourceMgr, MLIRContext* context)
+               : sourceMgr(sourceMgr),
+                 context(context),
+                 lexer(sourceMgr.getMemoryBuffer(sourceMgr.getMainFileID())
+                           ->getBuffer())
+       {
+           StringRef id = getSourcePath(
+               sourceMgr.getMemoryBuffer(sourceMgr.getMainFileID())
+                   ->getBufferIdentifier());
+           if (id != "<stdin>") baseDir = llvm::sys::path::parent_path(id).str();
+       }
+   
+       OwningOpRef<ModuleOp> import()
+       {
+           if (failed(parse())) return {};
+           return emit();
+       }
+   
+   private:
+       //===------------------------------------------------------------------===//
+       // Diagnostics
+       //===------------------------------------------------------------------===//
+   
+       Location getLoc(SMLoc loc)
+       {
+           unsigned id = sourceMgr.FindBufferContainingLoc(loc);
+           if (id == 0) return UnknownLoc::get(context);
+           auto [line, column] = sourceMgr.getLineAndColumn(loc, id);
+           return FileLineColLoc::get(
+               context,
+               sourceMgr.getMemoryBuffer(id)->getBufferIdentifier(),
+               line,
+               column);
+       }
+   
+       InFlightDiagnostic emitError(SMLoc loc, const Twine &message = {})
+       {
+           return mlir::emitError(getLoc(loc), message);
+       }
+   
+       //===------------------------------------------------------------------===//
+       // Parsing
+       //===------------------------------------------------------------------===//
+   
+       void consume() { tok = lexer.lex(); }
+   
+       LogicalResult expect(Token::Kind kind, StringRef what)
+       {
+           if (!tok.is(kind)) return unexpected(what);
+           consume();
+           return success();
+       }
+   
+       LogicalResult unexpected(StringRef what)
+       {
+           if (tok.is(Token::Error) && tok.spelling.starts_with("\""))
+               return emitError(tok.getLoc(), "unterminated string");
+           StringRef found = tok.is(Token::Newline) ? "end of line"
+                             : tok.is(Token::Eof)   ? "end of file"
+                                                    : tok.spelling;
+           return emitError(tok.getLoc(), "expected ")
+                  << what << ", found '" << found << "'";
+       }
+   
+       LogicalResult parse()
+       {
+           consume();
+           while (!tok.is(Token::Eof)) {
+               if (tok.is(Token::Newline)) {
+                   consume();
+                   continue;
+               }
+               if (failed(parseStatement())) return failure();
+               if (!tok.is(Token::Newline) && !tok.is(Token::Eof))
+                   return unexpected("end of statement");
+           }
+           if (stores.empty()) {
+               return emitError(
+                   SMLoc::getFromPointer(
+                       sourceMgr.getMemoryBuffer(sourceMgr.getMainFileID())
+                           ->getBufferStart()),
+                   "no Store() statement; nothing to import");
+           }
+           return success();
+       }
+   
+       LogicalResult parseStatement()
+       {
+           if (!tok.is(Token::Identifier)) return unexpected("a statement");
+           Token name = tok;
+           consume();
+   
+           if (tok.is(Token::LParen)) {
+               if (name.spelling != "Store") {
+                   return emitError(name.getLoc(), "unknown statement '")
+                          << name.spelling << "'; expected Store(...)";
+               }
+               return parseStore(name);
+           }
+           if (failed(expect(Token::Equal, "'=' or '('"))) return failure();
+           return parseDefinition(name);
+       }
+   
+       LogicalResult parseDefinition(const Token &name)
+       {
+           if (tok.is(Token::String)) {
+               Definition def{Definition::DataFile, name.getLoc(), tok.spelling, {}, {}};
+               consume();
+               return define(name, def);
+           }
+           if (!tok.is(Token::Identifier))
+               return unexpected("a quoted file name or FIR(...)");
+   
+           Token callee = tok;
+           if (callee.spelling != "FIR") {
+               return emitError(callee.getLoc(), "unknown filter '")
+                      << callee.spelling << "'; expected FIR";
+           }
+           consume();
+           if (failed(expect(Token::LParen, "'('"))) return failure();
+   
+           std::optional<Token> input, coefficient;
+           while (true) {
+               Token key = tok;
+               if (failed(expect(Token::Identifier, "an argument name"))
+                   || failed(expect(Token::Equal, "'='")))
+                   return failure();
+               Token value = tok;
+               if (failed(expect(Token::Identifier, "a name"))) return failure();
+   
+               std::optional<Token>* slot = key.spelling == "in"  ? &input
+                                            : key.spelling == "c" ? &coefficient
+                                                                  : nullptr;
+               if (!slot) {
+                   return emitError(key.getLoc(), "unknown FIR argument '")
+                          << key.spelling << "'; expected 'in' or 'c'";
+               }
+               if (*slot) {
+                   return emitError(key.getLoc(), "duplicate FIR argument '")
+                          << key.spelling << "'";
+               }
+               *slot = value;
+   
+               if (tok.is(Token::Comma)) {
+                   consume();
+                   continue;
+               }
+               if (failed(expect(Token::RParen, "',' or ')'"))) return failure();
+               break;
+           }
+           if (!input || !coefficient) {
+               return emitError(callee.getLoc(), "FIR requires argument '")
+                      << (input ? "c" : "in") << "'";
+           }
+   
+           // Resolving here rather than at emission rejects forward references,
+           // which also rules out cycles.
+           const Definition* in = lookup(*input);
+           const Definition* c = lookup(*coefficient);
+           if (!in || !c) return failure();
+           if (c->kind != Definition::DataFile) {
+               return emitError(coefficient->getLoc(), "'")
+                      << coefficient->spelling
+                      << "' is a filter result; 'c' must name a data file";
+           }
+   
+           Definition def{
+               Definition::FIR,
+               name.getLoc(),
+               {},
+               input->spelling,
+               coefficient->spelling};
+           return define(name, def);
+       }
+   
+       LogicalResult parseStore(const Token &keyword)
+       {
+           consume(); // '('
+           Token name = tok;
+           if (failed(expect(Token::Identifier, "a name"))) return failure();
+           if (tok.is(Token::Comma)) {
+               return emitError(tok.getLoc(), "Store() takes a single name; the "
+                                              "output file is chosen by the "
+                                              "caller, e.g. resin -o");
+           }
+           if (failed(expect(Token::RParen, "')'"))) return failure();
+   
+           const Definition* def = lookup(name);
+           if (!def) return failure();
+           if (def->kind != Definition::FIR) {
+               return emitError(name.getLoc(), "'")
+                      << name.spelling
+                      << "' is a data file; Store() expects a filter result";
+           }
+           for (const StoreStmt &prev : stores) {
+               if (prev.name != name.spelling) continue;
+               InFlightDiagnostic diag = emitError(name.getLoc(), "'")
+                                         << name.spelling << "' is already stored";
+               diag.attachNote(getLoc(prev.loc)) << "previous Store() is here";
+               return diag;
+           }
+           stores.push_back({name.spelling, keyword.getLoc()});
+           return success();
+       }
+   
+       LogicalResult define(const Token &name, const Definition &def)
+       {
+           auto [it, inserted] = definitions.try_emplace(name.spelling, def);
+           if (inserted) return success();
+           InFlightDiagnostic diag = emitError(name.getLoc(), "redefinition of '")
+                                     << name.spelling << "'";
+           diag.attachNote(getLoc(it->second.loc)) << "previously defined here";
+           return diag;
+       }
+   
+       const Definition* lookup(const Token &name)
+       {
+           auto it = definitions.find(name.spelling);
+           if (it != definitions.end()) return &it->second;
+           emitError(name.getLoc(), "use of undefined name '")
+               << name.spelling << "'";
+           return nullptr;
+       }
+   
+       //===------------------------------------------------------------------===//
+       // Data files
+       //===------------------------------------------------------------------===//
+   
+       FailureOr<ArrayRef<int64_t>> load(StringRef name)
+       {
+           auto cached = dataCache.find(name);
+           if (cached != dataCache.end()) return ArrayRef(cached->second);
+   
+           const Definition &def = definitions.find(name)->second;
+           SmallString<256> path(def.path);
+           if (!llvm::sys::path::is_absolute(path)) {
+               path = baseDir;
+               llvm::sys::path::append(path, def.path);
+           }
+   
+           auto buffer = llvm::MemoryBuffer::getFile(path, /*IsText=*/true);
+           if (!buffer) {
+               emitError(def.loc, "cannot read data file '")
+                   << path << "': " << buffer.getError().message();
+               return failure();
+           }
+   
+           constexpr StringLiteral separators = " \t\r,";
+           SmallVector<int64_t> values;
+           SmallVector<StringRef> lines;
+           (*buffer)->getBuffer().split(lines, '\n');
+           for (auto [index, line] : llvm::enumerate(lines)) {
+               line = line.trim();
+               if (line.empty() || line.starts_with("#")) continue;
+               for (line = line.ltrim(separators); !line.empty();
+                    line = line.ltrim(separators)) {
+                   StringRef token = line.take_until(
+                       [&](char c) { return separators.contains(c); });
+                   line = line.drop_front(token.size());
+                   int64_t value;
+                   if (token.getAsInteger(10, value)) {
+                       emitError(def.loc)
+                           << path << ":" << index + 1 << ": '" << token
+                           << "' is not an integer; data must already be "
+                              "quantized to Q"
+                           << fractionalBits;
+                       return failure();
+                   }
+                   if (value < minValue || value > maxValue) {
+                       emitError(def.loc)
+                           << path << ":" << index + 1 << ": " << value
+                           << " does not fit in Q" << fractionalBits << " (range ["
+                           << minValue << ", " << maxValue << "])";
+                       return failure();
+                   }
+                   values.push_back(value);
+               }
+           }
+           if (values.empty()) {
+               emitError(def.loc, "data file '") << path << "' is empty";
+               return failure();
+           }
+   
+           return ArrayRef(dataCache[name] = std::move(values));
+       }
+   
+       //===------------------------------------------------------------------===//
+       // Emission
+       //===------------------------------------------------------------------===//
+   
+       OwningOpRef<ModuleOp> emit()
+       {
+           OpBuilder builder(context);
+           OwningOpRef<ModuleOp> module = ModuleOp::create(getLoc(
+               SMLoc::getFromPointer(
+                   sourceMgr.getMemoryBuffer(sourceMgr.getMainFileID())
+                       ->getBufferStart())));
+           fixedType = base2::FixedType::get(context, integerBits, fractionalBits);
+   
+           for (const StoreStmt &store : stores) {
+               // A FIR chain starts at exactly one signal file.
+               StringRef signal = store.name;
+               while (definitions.find(signal)->second.kind == Definition::FIR)
+                   signal = definitions.find(signal)->second.input;
+               FailureOr<ArrayRef<int64_t>> samples = load(signal);
+               if (failed(samples)) return {};
+               auto signalType =
+                   RankedTensorType::get({int64_t(samples->size())}, fixedType);
+   
+               // Names are unique, so are the functions named after them.
+               builder.setInsertionPointToEnd(module->getBody());
+               auto func = func::FuncOp::create(
+                   builder,
+                   getLoc(store.loc),
+                   store.name,
+                   builder.getFunctionType({signalType}, {signalType}));
+               entry = func.addEntryBlock();
+               builder.setInsertionPointToStart(entry);
+   
+               values.clear();
+               constants.clear();
+               lastConstant = nullptr;
+               values[signal] = entry->getArgument(0);
+               FailureOr<Value> result = emitValue(builder, store.name);
+               if (failed(result)) return {};
+               func::ReturnOp::create(builder, getLoc(store.loc), *result);
+           }
+           return module;
+       }
+   
+       FailureOr<Value> emitValue(OpBuilder &builder, StringRef name)
+       {
+           auto it = values.find(name);
+           if (it != values.end()) return it->second;
+   
+           const Definition &def = definitions.find(name)->second;
+           FailureOr<Value> input = emitValue(builder, def.input);
+           if (failed(input)) return failure();
+           FailureOr<Value> coefficient = emitCoefficients(builder, def.coefficient);
+           if (failed(coefficient)) return failure();
+   
+           Value result =
+               filter::FIROp::create(builder, getLoc(def.loc), *input, *coefficient)
+                   .getResult();
+           return values[name] = result;
+       }
+   
+       FailureOr<Value> emitCoefficients(OpBuilder &builder, StringRef name)
+       {
+           auto it = constants.find(name);
+           if (it != constants.end()) return it->second;
+   
+           FailureOr<ArrayRef<int64_t>> taps = load(name);
+           if (failed(taps)) return failure();
+           int64_t size = taps->size();
+   
+           SmallVector<APInt> bits;
+           for (int64_t tap : *taps)
+               bits.emplace_back(bitWidth, tap, /*isSigned=*/true);
+           auto data = DenseIntElementsAttr::get(
+               RankedTensorType::get({size}, builder.getIntegerType(bitWidth)),
+               bits);
+           auto attr = base2::DenseBitsAttr::get(
+               RankedTensorType::get({size}, fixedType),
+               data);
+   
+           // Constants go first in the function, in the order they are needed,
+           // so that the filters read as one chain below them.
+           OpBuilder::InsertionGuard guard(builder);
+           if (lastConstant)
+               builder.setInsertionPointAfter(lastConstant);
+           else
+               builder.setInsertionPointToStart(entry);
+           auto constant = base2::ConstantOp::create(
+               builder,
+               getLoc(definitions.find(name)->second.loc),
+               attr);
+           lastConstant = constant;
+           return constants[name] = constant.getResult();
+       }
+   
+       llvm::SourceMgr &sourceMgr;
+       MLIRContext* context;
+       Lexer lexer;
+       Token tok{Token::Eof, {}};
+       std::string baseDir;
+   
+       llvm::StringMap<Definition> definitions;
+       SmallVector<StoreStmt> stores;
+       llvm::StringMap<SmallVector<int64_t>> dataCache;
+   
+       Type fixedType;
+       llvm::StringMap<Value> values;    // per function
+       llvm::StringMap<Value> constants; // per function
+       Block* entry = nullptr;           // per function
+       Operation* lastConstant = nullptr; // per function
+   };
+   
+   } // namespace
+   
+   OwningOpRef<ModuleOp>
+   mlir::filter::importFIRDSL(llvm::SourceMgr &sourceMgr, MLIRContext* context)
+   {
+       context->loadDialect<
+           func::FuncDialect,
+           base2::Base2Dialect,
+           filter::FilterDialect>();
+       return Importer(sourceMgr, context).import();
+   }
